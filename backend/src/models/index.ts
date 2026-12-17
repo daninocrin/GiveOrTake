@@ -6,4 +6,4 @@ export const initDatabase = async () => {
   await sequelize.sync()
 }
 
-export { Question }
+export { sequelize,Question }
