@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuessFeedback from './GuessFeedback.vue'
 import type { PlayedQuestion } from '../types'
 
 defineProps<{ results: PlayedQuestion[] }>()
@@ -10,9 +11,12 @@ defineProps<{ results: PlayedQuestion[] }>()
     <ol>
       <li v-for="result in results" :key="result.text">
         <p>{{ result.text }}</p>
-        <p>Your guess: {{ result.guess }} {{ result.unit }}</p>
-        <p>Answer: {{ result.answer }} {{ result.unit }}</p>
-        <p>You were {{ result.difference }} {{ result.unit }} off</p>
+        <GuessFeedback
+          :guess="result.guess"
+          :answer="result.answer"
+          :difference="result.difference"
+          :unit="result.unit"
+        />
       </li>
     </ol>
     <p>Come back tomorrow for 5 new questions!</p>

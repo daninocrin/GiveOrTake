@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import GuessFeedback from './GuessFeedback.vue'
 import type { PlayedQuestion } from '../types'
 
 interface Question {
@@ -68,9 +69,7 @@ const nextQuestion = () => {
   <main v-if="currentQuestion">
     <p>{{ currentQuestion.text }}</p>
     <input v-model="guess" type="number" step="any" :disabled="result !== null" /> {{ currentQuestion.unit }}
-    <p v-if="result">
-      The answer is {{ result.answer }} {{ result.unit }}. You were {{ result.difference }} {{ result.unit }} off.
-    </p>
+    <GuessFeedback v-if="result" :answer="result.answer" :difference="result.difference" :unit="result.unit" />
     <button v-else @click="submitGuess">Guess</button>
     <button v-if="result" @click="nextQuestion">
       {{ isLastQuestion ? 'See results' : 'Next question' }}
