@@ -1,7 +1,8 @@
 import { Request, Response } from 'express'
-import { getTodayQuestions } from '../services/questionPickerService.js'
+import { getTodayQuestions, toPlayerQuestion } from '../services/questionPickerService.js'
 
 export const getDailyQuestions = async (req: Request, res: Response) => {
     const questions = await getTodayQuestions() // get today's questions
-    res.json(questions) // send questions as JSON response
+    const playerQuestion = questions.map(toPlayerQuestion) // hide answers for players
+    res.json(playerQuestion) // send questions as JSON response
 }

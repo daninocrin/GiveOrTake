@@ -1,4 +1,5 @@
 import { Question, sequelize } from '../models/index.js'
+import type { Model } from 'sequelize'
 
 // variables
 const QUESTIONS_PER_DAY = 5 // questions per day limit
@@ -48,4 +49,18 @@ export const getTodayQuestions = async () => {
   }
 
   return pickNewQuestions(today)
+}
+
+/**
+ * Keeps only the fields a player should see, so the answer stays hidden.
+ *
+ * @param question - a question from the database
+ * @returns the question's id, text and unit
+ */
+export const toPlayerQuestion = (question: Model) => {
+    return {
+        id: question.get('id'),
+        text: question.get('text'),
+        unit: question.get('unit')
+    }
 }
