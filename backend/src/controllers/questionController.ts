@@ -1,6 +1,7 @@
 import { Request, Response } from 'express'
 import { getTodayQuestions, toPlayerQuestion } from '../services/questionPickerService.js'
 import { checkGuess } from '../services/playerGuessService.js'
+import { HttpError } from '../utils/httpError.js'
 
 export const getDailyQuestions = async (req: Request, res: Response) => {
     const questions = await getTodayQuestions() // get today's questions
@@ -10,6 +11,11 @@ export const getDailyQuestions = async (req: Request, res: Response) => {
 
 export const sendGuess = async (req: Request, res: Response) => {
     const { questionId, guess } = req.body // data player sends
+
+    if (typeof guess !== 'number') {
+        throw new HttpError(400, 'Invalid guess')
+    }
+
     const result = await checkGuess(questionId, guess) // check the guess
     res.json(result) // send result
 }
