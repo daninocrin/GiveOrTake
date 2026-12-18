@@ -1,7 +1,79 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import type { PlayedQuestion } from '../types'
+
+interface Question {
+  id: number
+  text: string
+  unit: string
+}
+
+interface GuessResult {
+  answer: number
+  difference: number
+  unit: string
+}
+
+const emit = defineEmits<{ finish: [playedQuestions: PlayedQuestion[]] }>()
+
+const questions = ref<Question[]>([]) // today's questions, empty until loaded
+const currentIndex = ref(0) // which question we're on, 0 is the first
+const currentQuestion = computed(() => questions.value[currentIndex.value])
+const isLastQuestion = computed(() => currentIndex.value === questions.value.length - 1)
+const guess = ref<number | null>(null) // what the player typed
+const result = ref<GuessResult | null>(null) // empty until the player guesses
+const playedQuestions: PlayedQuestion[] = [] // everything the player guessed so far
+
+// get the questions when this screen opens
+onMounted(async () => {
+  const response = await fetch('/api/questions/today')
+  questions.value = await response.json()
+})
+
+// send the guess to the backend
+const submitGuess = async () => {
+  const question = currentQuestion.value
+  if (!question || typeof guess.value !== 'number') return // nothing typed yet
+
+  const response = await fetch('/api/questions/guess', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ questionId: question.id, guess: guess.value }),
+  })
+  result.value = await response.json()
+}
+
+// remember this guess, then go to the next question or finish the game
+const nextQuestion = () => {
+  if (!currentQuestion.value || !result.value || guess.value === null) return
+
+  playedQuestions.push({
+    text: currentQuestion.value.text,
+    guess: guess.value,
+    ...result.value, // answer, difference and unit
+  })
+
+  if (isLastQuestion.value) {
+    emit('finish', playedQuestions)
+    return
+  }
+
+  currentIndex.value++
+  guess.value = null
+  result.value = null
+}
+</script>
+
 <template>
-  <main>
-    <p>How long does it take an elephant to run 1 km?</p>
-    <input type="number" step="any" /> minutes
-    <button>Guess</button>
+  <main v-if="currentQuestion">
+    <p>{{ currentQuestion.text }}</p>
+    <input v-model="guess" type="number" step="any" :disabled="result !== null" /> {{ currentQuestion.unit }}
+    <p v-if="result">
+      The answer is {{ result.answer }} {{ result.unit }}. You were {{ result.difference }} {{ result.unit }} off.
+    </p>
+    <button v-else @click="submitGuess">Guess</button>
+    <button v-if="result" @click="nextQuestion">
+      {{ isLastQuestion ? 'See results' : 'Next question' }}
+    </button>
   </main>
 </template>
