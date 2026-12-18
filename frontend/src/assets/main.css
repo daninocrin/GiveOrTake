@@ -2,7 +2,18 @@
 
 /* theme colors, each one becomes a class like bg-wood or text-brass */
 @theme {
-  --color-wood: #2b1d14;
-  --color-paper: #f4e8d0;
+  --color-wood: #432e20;
+  --color-paper: #f4e8d1;
+  --color-sand: #e6cda6;
   --color-brass: #c8963e;
+
+  --font-title: 'DM Serif Display', serif; /* font-title */
+  --font-sans: 'Nunito', sans-serif; /* all other text */
+}
+
+/* the look of every button in the game */
+@layer components {
+  .btn {
+    @apply mt-6 cursor-pointer rounded-xl bg-brass px-10 py-3 text-lg font-semibold hover:brightness-110;
+  }
 }

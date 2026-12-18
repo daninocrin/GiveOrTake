@@ -3,8 +3,8 @@ defineEmits(['play'])
 </script>
 
 <template>
-  <main>
+  <main class="my-auto text-center">
     <p>Guess how long things take. 5 new questions every day.</p>
-    <button @click="$emit('play')">Play</button>
+    <button class="btn" @click="$emit('play')">Play</button>
   </main>
 </template>

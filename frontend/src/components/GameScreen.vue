@@ -66,12 +66,21 @@ const nextQuestion = () => {
 </script>
 
 <template>
-  <main v-if="currentQuestion">
-    <p>{{ currentQuestion.text }}</p>
-    <input v-model="guess" type="number" step="any" :disabled="result !== null" /> {{ currentQuestion.unit }}
+  <main v-if="currentQuestion" class="my-auto text-center">
+    <p class="text-xl">{{ currentQuestion.text }}</p>
+    <div class="mt-6 mb-2">
+      <input
+        v-model="guess"
+        class="w-36 rounded-xl border-2 border-wood/50 bg-white px-4 py-3 text-lg focus:border-brass focus:outline-none"
+        type="number"
+        step="any"
+        :disabled="result !== null"
+      />
+      {{ currentQuestion.unit }}
+    </div>
     <GuessFeedback v-if="result" :answer="result.answer" :difference="result.difference" :unit="result.unit" />
-    <button v-else @click="submitGuess">Guess</button>
-    <button v-if="result" @click="nextQuestion">
+    <button v-else class="btn" @click="submitGuess">Guess</button>
+    <button v-if="result" class="btn" @click="nextQuestion">
       {{ isLastQuestion ? 'See results' : 'Next question' }}
     </button>
   </main>
