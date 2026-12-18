@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+/* theme colors, each one becomes a class like bg-wood or text-brass */
+@theme {
+  --color-wood: #2b1d14;
+  --color-paper: #f4e8d0;
+  --color-brass: #c8963e;
+}
