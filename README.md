@@ -43,3 +43,7 @@ The code is public so you can look around and see how it's made.
 
 You're welcome to read the code, but please don't copy, reuse or republish it without my permission.
 You can reach me out via Discord - daninocrin
+
+## AI usage
+
+This project isn't vibecoded. I use AI as a learning tool: to explain and learn new concepts, work out the math (like the probabilities behind the daily question picker algorithm), and help me debug code when I'm stuck. I make the design decisions myself.
