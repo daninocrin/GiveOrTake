@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineEmits(['home', 'settings'])
+defineEmits(['home', 'account', 'settings'])
 </script>
 
 <template>
@@ -17,6 +17,7 @@ defineEmits(['home', 'settings'])
     <button
       class="bevel ml-auto flex size-10 cursor-pointer items-center justify-center hover:brightness-110"
       aria-label="Account"
+      @click="$emit('account')"
     >
       <!-- pixel person -->
       <svg class="size-[22px]" viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges">

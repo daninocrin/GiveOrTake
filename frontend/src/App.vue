@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AccountScreen from './components/AccountScreen.vue'
 import CampFire from './components/CampFire.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
@@ -9,16 +10,19 @@ import SettingsWindow from './components/SettingsWindow.vue'
 import ShareButton from './components/ShareButton.vue'
 import { pauseMusic, playMusic, setVolume } from './music'
 import { getToday, loadProgress, saveProgress } from './progress'
-import type { PlayedQuestion } from './types'
+import type { PlayedQuestion, Player } from './types'
 
 const QUESTIONS_PER_DAY = 5 // the same as in the backend
 const START_STAGE = 3 // the fire you start with
 const MAX_STAGE = 6 // the biggest fire
 
-const screen = ref<'home' | 'game' | 'results'>('home')
+const screen = ref<'home' | 'game' | 'results' | 'account'>('home')
 const playedQuestions = ref<PlayedQuestion[]>(loadProgress()) // today's guesses so far
 const questionNumber = ref(1) // the question on the screen
 let gameDate = getToday() // the day this game belongs to
+
+const player = ref<Player | null>(null) // who is logged in, null is nobody
+const welcomeText = ref('') // shown on the home screen after logging in
 
 const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
 
@@ -46,6 +50,7 @@ const volume = ref(Number(localStorage.getItem('volume') ?? 60)) // in percent, 
 setVolume(volume.value)
 
 const startGame = () => {
+  welcomeText.value = '' // one time is enough
   gameDate = getToday()
   playedQuestions.value = loadProgress() // load again, it could be a new day by now
   questionNumber.value = playedQuestions.value.length + 1
@@ -66,7 +71,30 @@ const startMusic = () => {
   if (isSoundOn.value) playMusic()
 }
 
+// the cookie tells the backend who this is, so players stay logged in after a refresh
+const loadPlayer = async () => {
+  try {
+    const response = await fetch('/api/auth/me')
+    if (response.ok) player.value = await response.json()
+  } catch {
+    // the backend is down, the game still works without an account
+  }
+}
+
+const logIn = (newPlayer: Player, isNew: boolean) => {
+  player.value = newPlayer
+  welcomeText.value = `Welcome${isNew ? '' : ' back'}, ${newPlayer.username}!`
+  screen.value = 'home'
+}
+
+const logOut = () => {
+  player.value = null
+  welcomeText.value = ''
+  screen.value = 'home'
+}
+
 onMounted(() => {
+  loadPlayer()
   window.addEventListener('pointerup', startMusic)
   window.addEventListener('keydown', startMusic)
 })
@@ -98,8 +126,8 @@ const changeVolume = (level: number) => {
       <p v-if="screen === 'game'" class="mb-8 text-center text-sm">
         Question {{ questionNumber }} of {{ QUESTIONS_PER_DAY }}
       </p>
-      <CampFire :stage="fireStage" />
-      <HomeScreen v-if="screen === 'home'" :button-text="playButtonText" @play="startGame">
+      <CampFire v-if="screen !== 'account'" :stage="fireStage" />
+      <HomeScreen v-if="screen === 'home'" :button-text="playButtonText" :welcome-text="welcomeText" @play="startGame">
         <ShareButton v-if="isFinished" :fire-stage="fireStage" />
       </HomeScreen>
       <GameScreen
@@ -108,6 +136,12 @@ const changeVolume = (level: number) => {
         @guessed="addGuess"
         @next="questionNumber++"
         @finish="screen = 'results'"
+      />
+      <AccountScreen
+        v-else-if="screen === 'account'"
+        :player="player"
+        @logged-in="logIn"
+        @logged-out="logOut"
       />
       <ResultScreen v-else :results="playedQuestions" :fire-stage="fireStage" @home="screen = 'home'">
         <ShareButton :fire-stage="fireStage" />
@@ -122,6 +156,10 @@ const changeVolume = (level: number) => {
       @toggle-sound="toggleSound"
       @change-volume="changeVolume"
     />
-    <NavBar @home="screen = 'home'" @settings="showSettings = !showSettings" />
+    <NavBar
+      @home="screen = 'home'"
+      @account="screen = 'account'"
+      @settings="showSettings = !showSettings"
+    />
   </div>
 </template>

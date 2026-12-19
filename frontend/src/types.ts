@@ -11,3 +11,9 @@ export interface PlayedQuestion {
   unit: string
   rating: Rating
 }
+
+// a player who is logged in
+export interface Player {
+  id: number
+  username: string
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-defineProps<{ buttonText: string }>()
+defineProps<{ buttonText: string; welcomeText: string }>()
 defineEmits(['play'])
 
 const showRules = ref(false) // opens and closes the rules
@@ -9,6 +9,7 @@ const showRules = ref(false) // opens and closes the rules
 
 <template>
   <main class="my-auto text-center">
+    <p v-if="welcomeText" class="mb-4 text-xl">{{ welcomeText }}</p>
     <p>Guess how long things take. 5 new questions every day.</p>
     <div class="flex flex-wrap justify-center gap-x-4">
       <button class="btn" @click="$emit('play')">{{ buttonText }}</button>

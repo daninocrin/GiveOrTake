@@ -3,8 +3,7 @@ import jwt from 'jsonwebtoken'
 import { ValidationError } from 'sequelize'
 import { User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
-
-const MIN_PASSWORD_LENGTH = 8
+import { getBrokenRules } from '../utils/passwordRules.js'
 
 /** The secret that signs the tokens, only the server knows it. */
 const getSecret = () => {
@@ -15,8 +14,9 @@ const getSecret = () => {
 
 /** Makes a new player and saves them in the database. */
 export const registerUser = async (email: string, username: string, password: string) => {
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new HttpError(400, `Password needs at least ${MIN_PASSWORD_LENGTH} characters`)
+  const brokenRules = getBrokenRules(password)
+  if (brokenRules.length > 0) {
+    throw new HttpError(400, `Your password needs ${brokenRules.join(', ')}`)
   }
 
   if (await User.findOne({ where: { email } })) {
@@ -64,4 +64,12 @@ export const verifyToken = (token: string) => {
   } catch {
     throw new HttpError(401, 'Please log in again')
   }
+}
+
+/** Gets what the page may know about a player. */
+export const getPlayer = async (id: number) => {
+  const user = await User.findByPk(id)
+  if (!user) throw new HttpError(401, 'Please log in again') // the account was deleted
+
+  return { id: user.get('id'), username: user.get('username') }
 }

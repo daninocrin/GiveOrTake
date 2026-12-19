@@ -15,6 +15,14 @@
   src: url('./fonts/silkscreen-700.woff2') format('woff2');
 }
 
+/* Silkscreen only has capitals, so fields you type text in use this one */
+@font-face {
+  font-family: 'VT323';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/vt323-400.woff2') format('woff2');
+}
+
 /* theme colors, each one becomes a class like bg-page or text-ink */
 @theme {
   --color-page: #3a241c; /* background */
@@ -25,6 +33,7 @@
   --color-accent-dark: #9c5f17; /* edge of the buttons */
 
   --font-sans: 'Silkscreen', monospace; /* the font of the whole game */
+  --font-field: 'VT323', monospace; /* only for typing text */
 }
 
 /* the look of every button in the game */
