@@ -1,32 +1,55 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import CampFire from './components/CampFire.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
 import { pauseMusic, playMusic } from './music'
-import type { PlayedQuestion, Rating } from './types'
+import { getToday, loadProgress, saveProgress } from './progress'
+import type { PlayedQuestion } from './types'
 
-const isPlaying = ref(false) // becomes true when the player clicks Play
-const results = ref<PlayedQuestion[]>([]) // filled when the game is finished
-const fireStage = ref(3) // size of the campfire, from 0 to 6
+const QUESTIONS_PER_DAY = 5 // the same as in the backend
+const START_STAGE = 3 // the fire you start with
+const MAX_STAGE = 6 // the biggest fire
 
-// make the fire bigger or smaller after a guess
-const updateFire = (rating: Rating) => {
-  if (rating === 'good' && fireStage.value < 6) {
-    fireStage.value++
+const screen = ref<'home' | 'game' | 'results'>('home')
+const playedQuestions = ref<PlayedQuestion[]>(loadProgress()) // today's guesses so far
+let gameDate = getToday() // the day this game belongs to
+
+const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
+
+const playButtonText = computed(() => {
+  if (isFinished.value) return 'See results'
+  if (playedQuestions.value.length > 0) return 'Continue'
+  return 'Play'
+})
+
+// size of the campfire: good guesses make it bigger, poor ones smaller
+const fireStage = computed(() => {
+  let stage = START_STAGE
+
+  for (const question of playedQuestions.value) {
+    if (question.rating === 'good' && stage < MAX_STAGE) stage++
+    if (question.rating === 'poor' && stage > 0) stage--
   }
 
-  if (rating === 'poor' && fireStage.value > 0) {
-    fireStage.value--
-  }
-}
+  return stage
+})
 
 const isSoundOn = ref(localStorage.getItem('sound') !== 'off') // the browser remembers the choice
 
 const startGame = () => {
-  isPlaying.value = true
+  gameDate = getToday()
+  playedQuestions.value = loadProgress() // load again, it could be a new day by now
+  screen.value = isFinished.value ? 'results' : 'game'
+
   if (isSoundOn.value) playMusic()
+}
+
+// remember every guess, also after a refresh
+const addGuess = (question: PlayedQuestion) => {
+  playedQuestions.value.push(question)
+  saveProgress(gameDate, playedQuestions.value)
 }
 
 const toggleSound = () => {
@@ -35,13 +58,6 @@ const toggleSound = () => {
 
   if (isSoundOn.value) playMusic()
   else pauseMusic()
-}
-
-// clear the game and show the home screen again
-const goHome = () => {
-  results.value = []
-  isPlaying.value = false
-  fireStage.value = 3
 }
 </script>
 
@@ -64,9 +80,14 @@ const goHome = () => {
     <!-- play area -->
     <div class="my-auto flex min-h-96 w-full flex-col max-w-xl border-6 border-accent bg-card p-6 sm:p-8 text-ink">
       <CampFire :stage="fireStage" />
-      <ResultScreen v-if="results.length > 0" :results="results" :fire-stage="fireStage" @home="goHome" />
-      <GameScreen v-else-if="isPlaying" @rated="updateFire" @finish="results = $event" />
-      <HomeScreen v-else @play="startGame" />
+      <HomeScreen v-if="screen === 'home'" :button-text="playButtonText" @play="startGame" />
+      <GameScreen
+        v-else-if="screen === 'game'"
+        :played-questions="playedQuestions"
+        @guessed="addGuess"
+        @finish="screen = 'results'"
+      />
+      <ResultScreen v-else :results="playedQuestions" :fire-stage="fireStage" @home="screen = 'home'" />
     </div>
   </div>
 </template>

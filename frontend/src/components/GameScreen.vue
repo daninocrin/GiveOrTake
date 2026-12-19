@@ -23,53 +23,59 @@ const REACTIONS: Record<Rating, string> = {
   poor: 'Way off! The fire fades',
 }
 
+const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today
 const emit = defineEmits<{
-  rated: [rating: Rating]
-  finish: [playedQuestions: PlayedQuestion[]]
+  guessed: [question: PlayedQuestion]
+  finish: []
 }>()
 
-const questions = ref<Question[]>([]) // today's questions, empty until loaded
+const questions = ref<Question[]>([]) // the questions that are left today, empty until loaded
 const currentIndex = ref(0) // which question we're on, 0 is the first
 const currentQuestion = computed(() => questions.value[currentIndex.value])
 const isLastQuestion = computed(() => currentIndex.value === questions.value.length - 1)
 const guess = ref<number | null>(null) // what the player typed
 const result = ref<GuessResult | null>(null) // empty until the player guesses
-const playedQuestions: PlayedQuestion[] = [] // everything the player guessed so far
+let isSending = false // true while the backend checks a guess
 
 // get the questions when this screen opens
 onMounted(async () => {
   const response = await fetch('/api/questions/today')
-  questions.value = await response.json()
+  const todayQuestions: Question[] = await response.json()
+
+  // skip the ones the player already guessed
+  questions.value = todayQuestions.filter(
+    (question) => !props.playedQuestions.some((played) => played.id === question.id),
+  )
 })
 
 // send the guess to the backend
 const submitGuess = async () => {
   const question = currentQuestion.value
-  if (!question || typeof guess.value !== 'number') return // nothing typed yet
+  const playerGuess = guess.value
+  if (!question || typeof playerGuess !== 'number') return // nothing typed yet
+  if (isSending) return // a double click counts as one guess
 
-  const response = await fetch('/api/questions/guess', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ questionId: question.id, guess: guess.value }),
-  })
-  const guessResult: GuessResult = await response.json()
+  isSending = true
+  try {
+    const response = await fetch('/api/questions/guess', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ questionId: question.id, guess: playerGuess }),
+    })
+    if (!response.ok) return
 
-  result.value = guessResult
-  emit('rated', guessResult.rating) // tells App.vue how good the guess was
+    const guessResult: GuessResult = await response.json()
+    result.value = guessResult
+    emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult })
+  } finally {
+    isSending = false
+  }
 }
 
-// remember this guess, then go to the next question or finish the game
+// go to the next question, or finish the game
 const nextQuestion = () => {
-  if (!currentQuestion.value || !result.value || guess.value === null) return
-
-  playedQuestions.push({
-    text: currentQuestion.value.text,
-    guess: guess.value,
-    ...result.value, // answer, difference and unit
-  })
-
   if (isLastQuestion.value) {
-    emit('finish', playedQuestions)
+    emit('finish')
     return
   }
 

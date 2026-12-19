@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
+defineProps<{ buttonText: string }>()
 defineEmits(['play'])
 
 const showRules = ref(false) // opens and closes the rules
@@ -9,7 +10,7 @@ const showRules = ref(false) // opens and closes the rules
 <template>
   <main class="my-auto text-center">
     <p>Guess how long things take. 5 new questions every day.</p>
-    <button class="btn" @click="$emit('play')">Play</button>
+    <button class="btn" @click="$emit('play')">{{ buttonText }}</button>
 
     <div class="mt-6">
       <button
