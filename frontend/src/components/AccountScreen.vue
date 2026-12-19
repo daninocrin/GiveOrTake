@@ -6,6 +6,7 @@ defineProps<{ player: Player | null }>() // null when nobody is logged in
 const emit = defineEmits<{ loggedIn: [player: Player, isNew: boolean]; loggedOut: [] }>()
 
 const isRegistering = ref(false) // switches between log in and register
+const emailOrUsername = ref('') // for logging in, both work
 const email = ref('')
 const username = ref('')
 const password = ref('')
@@ -50,7 +51,7 @@ const submitForm = async () => {
   try {
     const response = isRegistering.value
       ? await send('register', { email: email.value, username: username.value, password: password.value })
-      : await send('login', { email: email.value, password: password.value })
+      : await send('login', { emailOrUsername: emailOrUsername.value, password: password.value })
 
     emit('loggedIn', await response.json(), isRegistering.value)
   } catch (error) {
@@ -85,7 +86,12 @@ const logOut = async () => {
     <h2 class="text-center text-2xl">{{ isRegistering ? 'Register' : 'Log in' }}</h2>
 
     <form class="mt-4 space-y-4" @submit.prevent="submitForm">
-      <label class="block">
+      <label v-if="!isRegistering" class="block">
+        Email or username
+        <input v-model="emailOrUsername" class="field" type="text" autocomplete="username" required />
+      </label>
+
+      <label v-else class="block">
         Email
         <!-- "username" tells the browser to save this one together with the password -->
         <input v-model="email" class="field" type="email" autocomplete="username" required />

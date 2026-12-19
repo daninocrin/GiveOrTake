@@ -22,9 +22,15 @@ const questionNumber = ref(1) // the question on the screen
 let gameDate = getToday() // the day this game belongs to
 
 const player = ref<Player | null>(null) // who is logged in, null is nobody
-const welcomeText = ref('') // shown on the home screen after logging in
+const isNewPlayer = ref(false) // true right after registering
 
 const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
+
+// shown on the home screen as long as someone is logged in
+const welcomeText = computed(() => {
+  if (!player.value) return ''
+  return `Welcome${isNewPlayer.value ? '' : ' back'}, ${player.value.username}!`
+})
 
 const playButtonText = computed(() => {
   if (isFinished.value) return 'See results'
@@ -50,7 +56,6 @@ const volume = ref(Number(localStorage.getItem('volume') ?? 60)) // in percent, 
 setVolume(volume.value)
 
 const startGame = () => {
-  welcomeText.value = '' // one time is enough
   gameDate = getToday()
   playedQuestions.value = loadProgress() // load again, it could be a new day by now
   questionNumber.value = playedQuestions.value.length + 1
@@ -83,13 +88,12 @@ const loadPlayer = async () => {
 
 const logIn = (newPlayer: Player, isNew: boolean) => {
   player.value = newPlayer
-  welcomeText.value = `Welcome${isNew ? '' : ' back'}, ${newPlayer.username}!`
+  isNewPlayer.value = isNew
   screen.value = 'home'
 }
 
 const logOut = () => {
   player.value = null
-  welcomeText.value = ''
   screen.value = 'home'
 }
 

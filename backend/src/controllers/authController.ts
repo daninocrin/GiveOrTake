@@ -38,9 +38,9 @@ export const register = async (req: Request, res: Response) => {
 }
 
 export const login = async (req: Request, res: Response) => {
-    const { email, password } = req.body ?? {} // data player sends
+    const { emailOrUsername, password } = req.body ?? {} // data player sends
 
-    const token = await loginUser(getText(email, 'Email'), getPassword(password))
+    const token = await loginUser(getText(emailOrUsername, 'Email or username'), getPassword(password))
 
     res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: THIRTY_DAYS })
     res.json(await getPlayer(verifyToken(token)))

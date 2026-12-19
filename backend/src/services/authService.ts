@@ -1,9 +1,10 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
-import { ValidationError } from 'sequelize'
+import { Op, ValidationError } from 'sequelize'
 import { User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { getBrokenRules } from '../utils/passwordRules.js'
+import { isGoodUsername } from '../utils/usernameRules.js'
 
 /** The secret that signs the tokens, only the server knows it. */
 const getSecret = () => {
@@ -14,6 +15,10 @@ const getSecret = () => {
 
 /** Makes a new player and saves them in the database. */
 export const registerUser = async (email: string, username: string, password: string) => {
+  if (!isGoodUsername(username)) {
+    throw new HttpError(400, 'Your username needs 3 to 16 letters, numbers or _')
+  }
+
   const brokenRules = getBrokenRules(password)
   if (brokenRules.length > 0) {
     throw new HttpError(400, `Your password needs ${brokenRules.join(', ')}`)
@@ -35,20 +40,22 @@ export const registerUser = async (email: string, username: string, password: st
   } catch (error) {
     // the model refused it, for example because the email isn't a real one
     if (error instanceof ValidationError) {
-      throw new HttpError(400, 'Check your email and username (3 to 16 characters)')
+      throw new HttpError(400, 'Check your email and username')
     }
     throw error
   }
 }
 
-/** Checks the email and password, and gives a token that keeps the player logged in. */
-export const loginUser = async (email: string, password: string) => {
-  const user = await User.findOne({ where: { email } })
+/** Checks the email or username and the password, and gives a token that keeps the player logged in. */
+export const loginUser = async (emailOrUsername: string, password: string) => {
+  const user = await User.findOne({
+    where: { [Op.or]: [{ email: emailOrUsername }, { username: emailOrUsername }] },
+  })
   const isCorrect = user && (await bcrypt.compare(password, user.get('passwordHash') as string))
 
   // same error for both, so nobody can find out which one was wrong
   if (!isCorrect) {
-    throw new HttpError(401, 'Email or password is incorrect')
+    throw new HttpError(401, 'Wrong login or password')
   }
 
   return jwt.sign({ id: user.get('id') }, getSecret(), { expiresIn: '30d' })
