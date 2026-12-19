@@ -37,6 +37,20 @@
   .btn:active {
     box-shadow: none; /* looks pressed */
   }
+
+  /* light and dark edges, like a button on an old computer */
+  .bevel {
+    box-shadow:
+      inset 3px 3px 0 rgb(255 255 255 / 0.35),
+      inset -3px -3px 0 var(--color-accent-dark);
+  }
+
+  /* the edges swap, so it looks pressed */
+  .bevel:active {
+    box-shadow:
+      inset 3px 3px 0 var(--color-accent-dark),
+      inset -3px -3px 0 rgb(255 255 255 / 0.35);
+  }
 }
 
 /* hide the up and down arrows in the guess field */

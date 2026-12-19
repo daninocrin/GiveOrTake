@@ -5,8 +5,9 @@ import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
 import NavBar from './components/NavBar.vue'
 import ResultScreen from './components/ResultScreen.vue'
+import SettingsWindow from './components/SettingsWindow.vue'
 import ShareButton from './components/ShareButton.vue'
-import { pauseMusic, playMusic } from './music'
+import { pauseMusic, playMusic, setVolume } from './music'
 import { getToday, loadProgress, saveProgress } from './progress'
 import type { PlayedQuestion } from './types'
 
@@ -39,7 +40,10 @@ const fireStage = computed(() => {
   return stage
 })
 
+const showSettings = ref(false) // opens and closes the settings window
 const isSoundOn = ref(localStorage.getItem('sound') !== 'off') // the browser remembers the choice
+const volume = ref(Number(localStorage.getItem('volume') ?? 60)) // in percent, also remembered
+setVolume(volume.value)
 
 const startGame = () => {
   gameDate = getToday()
@@ -74,23 +78,19 @@ const toggleSound = () => {
   if (isSoundOn.value) playMusic()
   else pauseMusic()
 }
+
+const changeVolume = (level: number) => {
+  volume.value = level
+  localStorage.setItem('volume', String(level))
+  setVolume(level)
+
+  if (!isSoundOn.value) toggleSound() // choosing a volume also turns the sound on
+}
 </script>
 
 <template>
   <!-- the space at the bottom (pb-20) keeps the bar from covering the game -->
   <div class="flex min-h-screen flex-col items-center p-4 pb-20">
-    <button
-      class="absolute top-4 right-4 cursor-pointer p-2 text-title hover:brightness-110"
-      :aria-label="isSoundOn ? 'Turn music off' : 'Turn music on'"
-      @click="toggleSound"
-    >
-      <!-- pixel music note, with a line through it when the music is off -->
-      <svg class="size-8" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges">
-        <path d="M3 1h6v7h-3v-2h2v-3h-4v6h-3v-2h2z" />
-        <path v-if="!isSoundOn" class="text-accent" d="M0 0h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1z" />
-      </svg>
-    </button>
-
     <h1 class="mt-12 mb-6 text-center sm:mt-0 text-4xl sm:text-6xl">Give or Take</h1>
 
     <!-- play area -->
@@ -114,6 +114,14 @@ const toggleSound = () => {
       </ResultScreen>
     </div>
 
-    <NavBar @home="screen = 'home'" />
+    <SettingsWindow
+      v-if="showSettings"
+      :is-sound-on="isSoundOn"
+      :volume="volume"
+      @close="showSettings = false"
+      @toggle-sound="toggleSound"
+      @change-volume="changeVolume"
+    />
+    <NavBar @home="screen = 'home'" @settings="showSettings = !showSettings" />
   </div>
 </template>

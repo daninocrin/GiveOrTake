@@ -9,7 +9,6 @@ interface Chord {
 }
 
 // the mix: how loud everything is, from 0 to 1
-const MASTER_VOLUME = 0.6
 const VOLUMES: Record<Instrument, number> = { harp: 0.7, flute: 0.6, strings: 0.6, fire: 0.5 }
 
 const STEP_LENGTH = 0.37 // seconds per note
@@ -30,6 +29,8 @@ const HARP_PATTERN = [0, 0, 1, 2, 3, 2] // which note of the chord the harp play
 const FLUTE_NOTES = [67, 69, 71, 74, 76, 79, 81, 83] // notes the flute can choose from
 
 let audio: AudioContext | null = null // the browser's sound player, made on the first play
+let master: GainNode // the volume knob for everything together
+let volume = 0.6 // from 0 to 1, the player chooses it in the settings
 let channels: Record<Instrument, GainNode> // one volume knob for each instrument
 let noise: AudioBuffer // random sound, used for the fire
 let isPlaying = false
@@ -149,9 +150,9 @@ const playStep = (audio: AudioContext, time: number) => {
 // makes the sound player, the volume knobs and the echo
 const setUp = () => {
   const audio = new AudioContext()
-  const master = audio.createGain()
+  master = audio.createGain()
   master.gain.setValueAtTime(0, audio.currentTime)
-  master.gain.linearRampToValueAtTime(MASTER_VOLUME, audio.currentTime + 1.5) // fade in
+  master.gain.linearRampToValueAtTime(volume, audio.currentTime + 1.5) // fade in
   master.connect(audio.destination)
 
   noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
@@ -226,4 +227,13 @@ export const playMusic = () => {
 export const pauseMusic = () => {
   isPlaying = false
   void audio?.suspend()
+}
+
+/** Changes how loud everything is, from 0 to 100. */
+export const setVolume = (percent: number) => {
+  volume = percent / 100
+  if (!audio) return // not started yet, it will use the new volume when it does
+
+  master.gain.cancelScheduledValues(audio.currentTime)
+  master.gain.setTargetAtTime(volume, audio.currentTime, 0.05) // quickly, but without a click
 }
