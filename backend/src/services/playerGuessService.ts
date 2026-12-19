@@ -3,17 +3,23 @@ import { getToday, getYesterday } from '../utils/dates.js'
 import { HttpError } from '../utils/httpError.js'
 import { countGuess } from './statsService.js'
 
-const GOOD_LIMIT = 0.2 // up to 20% off is good
-const OKAY_LIMIT = 0.5 // up to 50% off is okay, more is poor
+const GOOD_LIMIT = 1.25 // up to 1.25 times too big or too small is good
+const OKAY_LIMIT = 2 // up to 2 times too big or too small is okay, more is poor
 
-const getRating = (difference: number, answer: number) => {
-  const percentageOff = difference / answer
+/** Rates a guess by how many times it is too big or too small, so both count the same. */
+const getRating = (guess: number, answer: number) => {
+  if (guess <= 0) {
+    return 'poor' // can't divide by 0, and no answer is 0 or less
+  }
 
-  if (percentageOff <= GOOD_LIMIT) {
+  const timesOff = Math.max(guess, answer) / Math.min(guess, answer) // 2 means double or half
+  const roundedTimesOff = Math.round(timesOff * 1000) / 1000 // computers aren't exact with decimals
+
+  if (roundedTimesOff <= GOOD_LIMIT) {
     return 'good'
   }
 
-  if (percentageOff <= OKAY_LIMIT) {
+  if (roundedTimesOff <= OKAY_LIMIT) {
     return 'okay'
   }
 
@@ -33,7 +39,7 @@ export const checkGuess = async (questionId: number, guess: number) => {
 
     const answer = question.get('answer') as number // the correct answer
     const difference = Math.round(Math.abs(guess - answer) * 100) / 100 // how far off the guess was, rounded to 2 decimals
-    const rating = getRating(difference, answer)
+    const rating = getRating(guess, answer)
 
     await countGuess(question.get('lastUsed') as string, questionId, rating === 'good')
 
