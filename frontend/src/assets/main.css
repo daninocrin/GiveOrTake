@@ -1,19 +1,25 @@
 @import 'tailwindcss';
 
-/* theme colors, each one becomes a class like bg-wood or text-brass */
+/* theme colors, each one becomes a class like bg-page or text-ink */
 @theme {
-  --color-wood: #432e20;
-  --color-paper: #f4e8d1;
-  --color-sand: #e6cda6;
-  --color-brass: #c8963e;
+  --color-page: #5b2a4a; /* background */
+  --color-title: #ffcf9e; /* game name */
+  --color-card: #ffeed9; /* play area */
+  --color-ink: #4a1f3c; /* text in the play area */
+  --color-accent: #f2785c; /* buttons and border */
+  --color-accent-dark: #a83f2c; /* edge of the buttons */
 
-  --font-title: 'DM Serif Display', serif; /* font-title */
-  --font-sans: 'Nunito', sans-serif; /* all other text */
+  --font-sans: 'Silkscreen', monospace; /* the font of the whole game */
 }
 
 /* the look of every button in the game */
 @layer components {
   .btn {
-    @apply mt-6 cursor-pointer rounded-xl bg-brass px-10 py-3 text-lg font-semibold hover:brightness-110;
+    @apply mt-6 cursor-pointer bg-accent px-8 pt-3 pb-4 text-lg hover:brightness-110;
+    box-shadow: inset 0 -6px 0 var(--color-accent-dark); /* pixel edge */
+  }
+
+  .btn:active {
+    box-shadow: none; /* looks pressed */
   }
 }

@@ -71,7 +71,7 @@ const nextQuestion = () => {
     <div class="mt-6 mb-2">
       <input
         v-model="guess"
-        class="w-36 rounded-xl border-2 border-wood/50 bg-white px-4 py-3 text-lg focus:border-brass focus:outline-none"
+        class="w-36 border-4 border-ink bg-white px-4 py-3 text-lg focus:border-accent focus:outline-none"
         type="number"
         step="any"
         :disabled="result !== null"
