@@ -117,6 +117,7 @@ const nextQuestion = () => {
         type="number"
         step="any"
         :disabled="result !== null"
+        @keyup.enter="submitGuess"
       />
       {{ currentQuestion.unit }}
     </div>
