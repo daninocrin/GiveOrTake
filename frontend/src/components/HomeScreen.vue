@@ -17,7 +17,7 @@ const showRules = ref(false) // opens and closes the rules
         :aria-expanded="showRules"
         @click="showRules = !showRules"
       >
-        {{ showRules ? 'Hide rules' : 'How to play' }}
+        {{ showRules ? 'Hide rules' : 'How to play?' }}
       </button>
     </div>
 
