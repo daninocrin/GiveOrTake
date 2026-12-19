@@ -30,6 +30,7 @@ const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_
 // shown on the home screen as long as someone is logged in
 const welcomeText = computed(() => {
   if (!player.value) return ''
+  if (player.value.isSaved) return `Welcome back, ${player.value.username}! Your account won't be deleted.`
   return `Welcome${isNewPlayer.value ? '' : ' back'}, ${player.value.username}!`
 })
 

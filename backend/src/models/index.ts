@@ -1,4 +1,4 @@
-import { DataTypes } from 'sequelize'
+import { DataTypes, type ModelAttributeColumnOptions } from 'sequelize'
 import { sequelize } from '../config/database.js'
 import { GuessStat } from './guessStat.js'
 import { Question } from './question.js'
@@ -8,21 +8,20 @@ import { User } from './user.js'
 export const initDatabase = async () => {
   await sequelize.authenticate()
   await sequelize.sync()
-  await addDifficultyColumn()
+  await addColumn('questions', 'difficulty', {
+    type: DataTypes.STRING,
+    allowNull: false,
+    defaultValue: 'medium',
+  })
+  await addColumn('users', 'deleteAt', { type: DataTypes.DATE })
 }
 
-/** sync() only makes new tables, so an older database gets the new column here. */
-const addDifficultyColumn = async () => {
+/** sync() only makes new tables, so an older database gets its new columns here. */
+const addColumn = async (table: string, name: string, options: ModelAttributeColumnOptions) => {
   const queryInterface = sequelize.getQueryInterface()
-  const columns = await queryInterface.describeTable('questions')
+  const columns = await queryInterface.describeTable(table)
 
-  if (!columns.difficulty) {
-    await queryInterface.addColumn('questions', 'difficulty', {
-      type: DataTypes.STRING,
-      allowNull: false,
-      defaultValue: 'medium',
-    })
-  }
+  if (!columns[name]) await queryInterface.addColumn(table, name, options)
 }
 
 export { sequelize, Question, GuessStat, User, ResetCode }

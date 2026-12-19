@@ -51,8 +51,8 @@ defineEmits(['close'])
       <section>
         <h3 class="font-sans text-base">How long</h3>
         <p>
-          Until you delete your account. You can do that yourself on the account screen, and then it's gone from my
-          server. Resend keeps its list of sent emails for about 30 days.
+          Until you delete your account. You can do that yourself on the account screen. I keep it for 30 more days in
+          case it was a mistake, and then it's gone from my server. Want it gone right away? Write to me. Resend keeps its list of sent emails for about 30 days.
         </p>
       </section>
 

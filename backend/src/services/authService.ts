@@ -6,6 +6,8 @@ import { HttpError } from '../utils/httpError.js'
 import { getBrokenRules } from '../utils/passwordRules.js'
 import { isGoodUsername } from '../utils/usernameRules.js'
 
+const DAYS_UNTIL_DELETED = 30 // time to change your mind
+
 /** The secret that signs the tokens, only the server knows it. */
 const getSecret = () => {
   const secret = process.env.JWT_SECRET
@@ -46,7 +48,12 @@ export const registerUser = async (email: string, username: string, password: st
   }
 }
 
-/** Checks the email or username and the password, and gives a token that keeps the player logged in. */
+/**
+ * Checks the email or username and the password.
+ * Logging in also saves an account that was going to be deleted.
+ *
+ * @returns a token that keeps the player logged in, and if the account was saved
+ */
 export const loginUser = async (emailOrUsername: string, password: string) => {
   const user = await User.findOne({
     where: { [Op.or]: [{ email: emailOrUsername }, { username: emailOrUsername }] },
@@ -58,7 +65,11 @@ export const loginUser = async (emailOrUsername: string, password: string) => {
     throw new HttpError(401, 'Wrong login or password')
   }
 
-  return jwt.sign({ id: user.get('id') }, getSecret(), { expiresIn: '30d' })
+  const token = jwt.sign({ id: user.get('id') }, getSecret(), { expiresIn: '30d' })
+  const isSaved = Boolean(user.get('deleteAt'))
+  if (isSaved) await user.update({ deleteAt: null })
+
+  return { token, isSaved }
 }
 
 /** Reads a token and gives the id of the player. */
@@ -73,8 +84,8 @@ export const verifyToken = (token: string) => {
   }
 }
 
-/** Deletes a player forever, but only with the right password. */
-export const deleteUser = async (id: number, password: string) => {
+/** Plans to delete a player, but only with the right password. */
+export const planDeletion = async (id: number, password: string) => {
   const user = await User.findByPk(id)
   if (!user) throw new HttpError(401, 'Please log in again')
 
@@ -82,14 +93,27 @@ export const deleteUser = async (id: number, password: string) => {
     throw new HttpError(403, 'Wrong password')
   }
 
-  await ResetCode.destroy({ where: { userId: id } })
-  await user.destroy()
+  const deleteAt = new Date()
+  deleteAt.setDate(deleteAt.getDate() + DAYS_UNTIL_DELETED)
+  await user.update({ deleteAt })
 }
 
 /** Gets what the page may know about a player. */
 export const getPlayer = async (id: number) => {
   const user = await User.findByPk(id)
-  if (!user) throw new HttpError(401, 'Please log in again') // the account was deleted
+
+  // the account is deleted, or will be
+  if (!user || user.get('deleteAt')) throw new HttpError(401, 'Please log in again')
 
   return { id: user.get('id'), username: user.get('username') }
+}
+
+/** Really deletes the players whose time is up. */
+export const deleteOldAccounts = async () => {
+  const users = await User.findAll({ where: { deleteAt: { [Op.lte]: new Date() } } })
+
+  for (const user of users) {
+    await ResetCode.destroy({ where: { userId: user.get('id') as number } })
+    await user.destroy()
+  }
 }

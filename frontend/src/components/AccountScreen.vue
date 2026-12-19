@@ -89,7 +89,7 @@ const deleteAccount = async () => {
   <!-- delete the account -->
   <main v-else-if="player && isDeleting" class="mx-auto my-auto w-full max-w-sm">
     <h2 class="text-center text-2xl">Delete account</h2>
-    <p class="mt-4 text-sm">This deletes your account forever. You can't undo it.</p>
+    <p class="mt-4 text-sm">Your account will be deleted in 30 days. Changed your mind? Log in before then, and you keep it.</p>
 
     <form class="mt-4 space-y-4" @submit.prevent="deleteAccount">
       <label class="block">
@@ -100,7 +100,7 @@ const deleteAccount = async () => {
       <p v-if="errorMessage" class="text-center text-accent-dark" role="alert">{{ errorMessage }}</p>
 
       <div class="text-center">
-        <button class="btn mt-2">Delete forever</button>
+        <button class="btn mt-2">Delete</button>
       </div>
     </form>
 

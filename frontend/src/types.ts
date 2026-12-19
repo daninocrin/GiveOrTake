@@ -16,4 +16,5 @@ export interface PlayedQuestion {
 export interface Player {
   id: number
   username: string
+  isSaved?: boolean // true if logging in stopped the account from being deleted
 }

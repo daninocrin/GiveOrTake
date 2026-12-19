@@ -1,5 +1,5 @@
 import { Request, Response } from 'express'
-import { deleteUser, getPlayer, loginUser, registerUser, verifyToken } from '../services/authService.js'
+import { getPlayer, loginUser, planDeletion, registerUser, verifyToken } from '../services/authService.js'
 import { resetPassword, sendResetCode } from '../services/passwordResetService.js'
 import { HttpError } from '../utils/httpError.js'
 
@@ -28,10 +28,10 @@ const getPassword = (value: unknown) => {
 
 /** Logs the player in: checks the password, and puts the token in the cookie. */
 const logPlayerIn = async (res: Response, emailOrUsername: string, password: string) => {
-    const token = await loginUser(emailOrUsername, password)
+    const { token, isSaved } = await loginUser(emailOrUsername, password)
     res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: THIRTY_DAYS })
 
-    return getPlayer(verifyToken(token))
+    return { ...(await getPlayer(verifyToken(token))), isSaved }
 }
 
 export const register = async (req: Request, res: Response) => {
@@ -63,7 +63,7 @@ export const getMe = async (req: Request, res: Response) => {
 export const deleteMe = async (req: Request, res: Response) => {
     const { password } = req.body ?? {} // data player sends
 
-    await deleteUser(verifyToken(req.cookies[COOKIE_NAME]), getPassword(password))
+    await planDeletion(verifyToken(req.cookies[COOKIE_NAME]), getPassword(password))
 
     res.clearCookie(COOKIE_NAME, COOKIE_OPTIONS) // logged out too
     res.status(204).end()
