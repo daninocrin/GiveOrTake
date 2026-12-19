@@ -26,6 +26,7 @@ const REACTIONS: Record<Rating, string> = {
 const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today
 const emit = defineEmits<{
   guessed: [question: PlayedQuestion]
+  next: []
   finish: []
 }>()
 
@@ -79,6 +80,7 @@ const nextQuestion = () => {
     return
   }
 
+  emit('next')
   currentIndex.value++
   guess.value = null
   result.value = null
