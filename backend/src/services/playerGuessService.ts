@@ -1,6 +1,23 @@
 import { Question } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 
+const GOOD_LIMIT = 0.2 // up to 20% off is good
+const OKAY_LIMIT = 0.5 // up to 50% off is okay, more is poor
+
+const getRating = (difference: number, answer: number) => {
+  const percentageOff = difference / answer
+
+  if (percentageOff <= GOOD_LIMIT) {
+    return 'good'
+  }
+
+  if (percentageOff <= OKAY_LIMIT) {
+    return 'okay'
+  }
+
+  return 'poor'
+}
+
 export const checkGuess = async (questionId: number, guess: number) => {
     const question = await Question.findByPk(questionId)
 
@@ -14,6 +31,7 @@ export const checkGuess = async (questionId: number, guess: number) => {
     return {
         answer: answer,
         difference: difference,
-        unit: question.get('unit')
+        unit: question.get('unit'),
+        rating: getRating(difference, answer)
     }
 }
