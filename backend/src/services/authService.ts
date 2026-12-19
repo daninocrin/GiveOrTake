@@ -1,0 +1,67 @@
+import bcrypt from 'bcrypt'
+import jwt from 'jsonwebtoken'
+import { ValidationError } from 'sequelize'
+import { User } from '../models/index.js'
+import { HttpError } from '../utils/httpError.js'
+
+const MIN_PASSWORD_LENGTH = 8
+
+/** The secret that signs the tokens, only the server knows it. */
+const getSecret = () => {
+  const secret = process.env.JWT_SECRET
+  if (!secret) throw new Error('JWT_SECRET is missing in .env')
+  return secret
+}
+
+/** Makes a new player and saves them in the database. */
+export const registerUser = async (email: string, username: string, password: string) => {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new HttpError(400, `Password needs at least ${MIN_PASSWORD_LENGTH} characters`)
+  }
+
+  if (await User.findOne({ where: { email } })) {
+    throw new HttpError(409, 'Email is already registered')
+  }
+
+  if (await User.findOne({ where: { username } })) {
+    throw new HttpError(409, 'Username is already taken')
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10)
+
+  try {
+    const user = await User.create({ email, username, passwordHash })
+    return { id: user.get('id'), username: user.get('username') } // never send the hash back
+  } catch (error) {
+    // the model refused it, for example because the email isn't a real one
+    if (error instanceof ValidationError) {
+      throw new HttpError(400, 'Check your email and username (3 to 16 characters)')
+    }
+    throw error
+  }
+}
+
+/** Checks the email and password, and gives a token that keeps the player logged in. */
+export const loginUser = async (email: string, password: string) => {
+  const user = await User.findOne({ where: { email } })
+  const isCorrect = user && (await bcrypt.compare(password, user.get('passwordHash') as string))
+
+  // same error for both, so nobody can find out which one was wrong
+  if (!isCorrect) {
+    throw new HttpError(401, 'Email or password is incorrect')
+  }
+
+  return jwt.sign({ id: user.get('id') }, getSecret(), { expiresIn: '30d' })
+}
+
+/** Reads a token and gives the id of the player. */
+export const verifyToken = (token: string) => {
+  const secret = getSecret()
+
+  try {
+    const { id } = jwt.verify(token, secret) as { id: number }
+    return id
+  } catch {
+    throw new HttpError(401, 'Please log in again')
+  }
+}
