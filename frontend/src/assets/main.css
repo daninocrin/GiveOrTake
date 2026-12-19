@@ -1,5 +1,20 @@
 @import 'tailwindcss';
 
+/* the font files are in our own project, so nothing is loaded from Google */
+@font-face {
+  font-family: 'Silkscreen';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/silkscreen-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Silkscreen';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/silkscreen-700.woff2') format('woff2');
+}
+
 /* theme colors, each one becomes a class like bg-page or text-ink */
 @theme {
   --color-page: #5b2a4a; /* background */
