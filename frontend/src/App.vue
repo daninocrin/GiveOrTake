@@ -4,6 +4,7 @@ import CampFire from './components/CampFire.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
 import ResultScreen from './components/ResultScreen.vue'
+import ShareButton from './components/ShareButton.vue'
 import { pauseMusic, playMusic } from './music'
 import { getToday, loadProgress, saveProgress } from './progress'
 import type { PlayedQuestion } from './types'
@@ -15,7 +16,7 @@ const MAX_STAGE = 6 // the biggest fire
 const screen = ref<'home' | 'game' | 'results'>('home')
 const playedQuestions = ref<PlayedQuestion[]>(loadProgress()) // today's guesses so far
 const questionNumber = ref(1) // the question on the screen
-let gameDate = getToday() // the day this game belongs to
+const gameDate = ref(getToday()) // the day this game belongs to
 
 const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
 
@@ -40,7 +41,7 @@ const fireStage = computed(() => {
 const isSoundOn = ref(localStorage.getItem('sound') !== 'off') // the browser remembers the choice
 
 const startGame = () => {
-  gameDate = getToday()
+  gameDate.value = getToday()
   playedQuestions.value = loadProgress() // load again, it could be a new day by now
   questionNumber.value = playedQuestions.value.length + 1
   screen.value = isFinished.value ? 'results' : 'game'
@@ -49,7 +50,7 @@ const startGame = () => {
 // remember every guess, also after a refresh
 const addGuess = (question: PlayedQuestion) => {
   playedQuestions.value.push(question)
-  saveProgress(gameDate, playedQuestions.value)
+  saveProgress(gameDate.value, playedQuestions.value)
 }
 
 // browsers only allow sound after a click or key press, so start at the very first one
@@ -96,7 +97,9 @@ const toggleSound = () => {
         Question {{ questionNumber }} of {{ QUESTIONS_PER_DAY }}
       </p>
       <CampFire :stage="fireStage" />
-      <HomeScreen v-if="screen === 'home'" :button-text="playButtonText" @play="startGame" />
+      <HomeScreen v-if="screen === 'home'" :button-text="playButtonText" @play="startGame">
+        <ShareButton v-if="isFinished" :results="playedQuestions" :fire-stage="fireStage" :date="gameDate" />
+      </HomeScreen>
       <GameScreen
         v-else-if="screen === 'game'"
         :played-questions="playedQuestions"
@@ -104,7 +107,9 @@ const toggleSound = () => {
         @next="questionNumber++"
         @finish="screen = 'results'"
       />
-      <ResultScreen v-else :results="playedQuestions" :fire-stage="fireStage" @home="screen = 'home'" />
+      <ResultScreen v-else :results="playedQuestions" :fire-stage="fireStage" @home="screen = 'home'">
+        <ShareButton :results="playedQuestions" :fire-stage="fireStage" :date="gameDate" />
+      </ResultScreen>
     </div>
   </div>
 </template>

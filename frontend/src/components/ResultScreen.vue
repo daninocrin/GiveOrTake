@@ -37,7 +37,10 @@ const ENDINGS = [
     </ol>
     <div class="text-center">
       <p>Come back tomorrow for 5 new questions!</p>
-      <button class="btn" @click="$emit('home')">Back to home</button>
+      <div class="flex flex-wrap justify-center gap-x-4">
+        <button class="btn" @click="$emit('home')">Back to home</button>
+        <slot />
+      </div>
     </div>
   </main>
 </template>

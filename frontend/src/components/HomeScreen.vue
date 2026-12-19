@@ -10,7 +10,10 @@ const showRules = ref(false) // opens and closes the rules
 <template>
   <main class="my-auto text-center">
     <p>Guess how long things take. 5 new questions every day.</p>
-    <button class="btn" @click="$emit('play')">{{ buttonText }}</button>
+    <div class="flex flex-wrap justify-center gap-x-4">
+      <button class="btn" @click="$emit('play')">{{ buttonText }}</button>
+      <slot />
+    </div>
 
     <div class="mt-6">
       <button
