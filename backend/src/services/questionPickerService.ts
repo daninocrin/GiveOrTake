@@ -1,5 +1,6 @@
 import { Question, sequelize } from '../models/index.js'
 import type { Model } from 'sequelize'
+import { getToday } from '../utils/getToday.js'
 
 // variables
 const QUESTIONS_PER_DAY = 5 // questions per day limit
@@ -40,7 +41,7 @@ const pickNewQuestions = async (today: string) => {
  * @returns today's questions, including their answers
  */
 export const getTodayQuestions = async () => {
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }) // matches with db DATEONLY format
+  const today = getToday()
 
   const questionsToday = await Question.findAll({ where: { lastUsed: today } })
 
