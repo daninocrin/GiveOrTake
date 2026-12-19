@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { Op, ValidationError } from 'sequelize'
-import { User } from '../models/index.js'
+import { ResetCode, User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { getBrokenRules } from '../utils/passwordRules.js'
 import { isGoodUsername } from '../utils/usernameRules.js'
@@ -71,6 +71,19 @@ export const verifyToken = (token: string) => {
   } catch {
     throw new HttpError(401, 'Please log in again')
   }
+}
+
+/** Deletes a player forever, but only with the right password. */
+export const deleteUser = async (id: number, password: string) => {
+  const user = await User.findByPk(id)
+  if (!user) throw new HttpError(401, 'Please log in again')
+
+  if (!(await bcrypt.compare(password, user.get('passwordHash') as string))) {
+    throw new HttpError(403, 'Wrong password')
+  }
+
+  await ResetCode.destroy({ where: { userId: id } })
+  await user.destroy()
 }
 
 /** Gets what the page may know about a player. */

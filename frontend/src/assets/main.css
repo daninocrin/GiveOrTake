@@ -47,6 +47,11 @@
     box-shadow: none; /* looks pressed */
   }
 
+  /* a field to type text in */
+  .field {
+    @apply mt-1 block w-full border-4 border-ink bg-white px-3 py-1 font-field text-2xl focus:border-accent focus:outline-none;
+  }
+
   /* light and dark edges, like a button on an old computer */
   .bevel {
     box-shadow:

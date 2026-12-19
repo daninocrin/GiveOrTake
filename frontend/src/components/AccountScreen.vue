@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { sendAuth } from '../auth'
 import type { Player } from '../types'
+import ForgotPassword from './ForgotPassword.vue'
 
 defineProps<{ player: Player | null }>() // null when nobody is logged in
 const emit = defineEmits<{ loggedIn: [player: Player, isNew: boolean]; loggedOut: [] }>()
 
+const isDeleting = ref(false) // true when the player wants to delete the account
+const hasForgotten = ref(false) // true when the player forgot the password
 const isRegistering = ref(false) // switches between log in and register
 const emailOrUsername = ref('') // for logging in, both work
 const email = ref('')
@@ -23,20 +27,6 @@ const switchForm = () => {
   showPassword.value = false
 }
 
-// sends something to the backend, and gives an error the player can read if it fails
-const send = async (action: string, data?: object) => {
-  const response = await fetch(`/api/auth/${action}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data ?? {}),
-  }).catch(() => null) // the backend is down
-
-  if (response?.ok) return response
-
-  const answer = await response?.json().catch(() => null)
-  throw new Error(answer?.error ?? 'Something went wrong. Try again in a moment.')
-}
-
 const submitForm = async () => {
   if (isSending) return
 
@@ -50,8 +40,8 @@ const submitForm = async () => {
 
   try {
     const response = isRegistering.value
-      ? await send('register', { email: email.value, username: username.value, password: password.value })
-      : await send('login', { emailOrUsername: emailOrUsername.value, password: password.value })
+      ? await sendAuth('register', { email: email.value, username: username.value, password: password.value })
+      : await sendAuth('login', { emailOrUsername: emailOrUsername.value, password: password.value })
 
     emit('loggedIn', await response.json(), isRegistering.value)
   } catch (error) {
@@ -65,7 +55,25 @@ const logOut = async () => {
   errorMessage.value = ''
 
   try {
-    await send('logout')
+    await sendAuth('logout')
+    emit('loggedOut')
+  } catch (error) {
+    errorMessage.value = (error as Error).message
+  }
+}
+
+// opens and closes the delete form
+const toggleDeleting = () => {
+  isDeleting.value = !isDeleting.value
+  errorMessage.value = ''
+  password.value = ''
+}
+
+const deleteAccount = async () => {
+  errorMessage.value = ''
+
+  try {
+    await sendAuth('me', { password: password.value }, 'DELETE')
     emit('loggedOut')
   } catch (error) {
     errorMessage.value = (error as Error).message
@@ -74,12 +82,46 @@ const logOut = async () => {
 </script>
 
 <template>
+  <!-- delete the account -->
+  <main v-if="player && isDeleting" class="mx-auto my-auto w-full max-w-sm">
+    <h2 class="text-center text-2xl">Delete account</h2>
+    <p class="mt-4 text-sm">This deletes your account forever. You can't undo it.</p>
+
+    <form class="mt-4 space-y-4" @submit.prevent="deleteAccount">
+      <label class="block">
+        Password
+        <input v-model="password" class="field" type="password" autocomplete="current-password" required />
+      </label>
+
+      <p v-if="errorMessage" class="text-center text-accent-dark" role="alert">{{ errorMessage }}</p>
+
+      <div class="text-center">
+        <button class="btn mt-2">Delete forever</button>
+      </div>
+    </form>
+
+    <p class="mt-6 text-center text-sm">
+      <button class="cursor-pointer underline underline-offset-4" @click="toggleDeleting">
+        No, keep my account
+      </button>
+    </p>
+  </main>
+
   <!-- logged in -->
-  <main v-if="player" class="my-auto text-center">
+  <main v-else-if="player" class="my-auto text-center">
     <h2 class="text-2xl">Hi, {{ player.username }}!</h2>
     <button class="btn" @click="logOut">Log out</button>
     <p v-if="errorMessage" class="mt-4 text-accent-dark" role="alert">{{ errorMessage }}</p>
+    <p class="mt-8 text-sm">
+      <button class="cursor-pointer underline underline-offset-4" @click="toggleDeleting">Delete account</button>
+    </p>
   </main>
+
+  <ForgotPassword
+    v-else-if="hasForgotten"
+    @logged-in="emit('loggedIn', $event, false)"
+    @cancel="hasForgotten = false"
+  />
 
   <!-- log in or register -->
   <main v-else class="mx-auto my-auto w-full max-w-sm">
@@ -159,13 +201,10 @@ const logOut = async () => {
         {{ isRegistering ? 'Log in here!' : 'Register here!' }}
       </button>
     </p>
+    <p v-if="!isRegistering" class="mt-3 text-center text-sm">
+      <button class="cursor-pointer underline underline-offset-4" @click="hasForgotten = true">
+        Forgot your password?
+      </button>
+    </p>
   </main>
 </template>
-
-<style scoped>
-@reference '../assets/main.css';
-
-.field {
-  @apply mt-1 block w-full border-4 border-ink bg-white px-3 py-1 font-field text-2xl focus:border-accent focus:outline-none;
-}
-</style>

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
-import { getPlayer, loginUser, registerUser, verifyToken } from '../services/authService.js'
+import { deleteUser, getPlayer, loginUser, registerUser, verifyToken } from '../services/authService.js'
+import { resetPassword, sendResetCode } from '../services/passwordResetService.js'
 import { HttpError } from '../utils/httpError.js'
 
 const COOKIE_NAME = 'token'
@@ -25,25 +26,27 @@ const getPassword = (value: unknown) => {
     return value as string
 }
 
+/** Logs the player in: checks the password, and puts the token in the cookie. */
+const logPlayerIn = async (res: Response, emailOrUsername: string, password: string) => {
+    const token = await loginUser(emailOrUsername, password)
+    res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: THIRTY_DAYS })
+
+    return getPlayer(verifyToken(token))
+}
+
 export const register = async (req: Request, res: Response) => {
     const { email, username, password } = req.body ?? {} // data player sends
     const cleanEmail = getText(email, 'Email')
     const rawPassword = getPassword(password)
 
-    const player = await registerUser(cleanEmail, getText(username, 'Username'), rawPassword)
-    const token = await loginUser(cleanEmail, rawPassword) // log in right away
-
-    res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: THIRTY_DAYS })
-    res.status(201).json(player)
+    await registerUser(cleanEmail, getText(username, 'Username'), rawPassword)
+    res.status(201).json(await logPlayerIn(res, cleanEmail, rawPassword)) // log in right away
 }
 
 export const login = async (req: Request, res: Response) => {
     const { emailOrUsername, password } = req.body ?? {} // data player sends
 
-    const token = await loginUser(getText(emailOrUsername, 'Email or username'), getPassword(password))
-
-    res.cookie(COOKIE_NAME, token, { ...COOKIE_OPTIONS, maxAge: THIRTY_DAYS })
-    res.json(await getPlayer(verifyToken(token)))
+    res.json(await logPlayerIn(res, getText(emailOrUsername, 'Email or username'), getPassword(password)))
 }
 
 export const logout = (req: Request, res: Response) => {
@@ -55,4 +58,29 @@ export const logout = (req: Request, res: Response) => {
 export const getMe = async (req: Request, res: Response) => {
     const token = req.cookies[COOKIE_NAME]
     res.json(token ? await getPlayer(verifyToken(token)) : null)
+}
+
+export const deleteMe = async (req: Request, res: Response) => {
+    const { password } = req.body ?? {} // data player sends
+
+    await deleteUser(verifyToken(req.cookies[COOKIE_NAME]), getPassword(password))
+
+    res.clearCookie(COOKIE_NAME, COOKIE_OPTIONS) // logged out too
+    res.status(204).end()
+}
+
+export const forgotPassword = async (req: Request, res: Response) => {
+    const { email } = req.body ?? {} // data player sends
+
+    await sendResetCode(getText(email, 'Email'))
+    res.status(204).end() // the same answer if there's no account with this email
+}
+
+export const changeForgottenPassword = async (req: Request, res: Response) => {
+    const { email, code, password } = req.body ?? {} // data player sends
+    const cleanEmail = getText(email, 'Email')
+    const rawPassword = getPassword(password)
+
+    await resetPassword(cleanEmail, getText(code, 'Code'), rawPassword)
+    res.json(await logPlayerIn(res, cleanEmail, rawPassword)) // log in right away
 }

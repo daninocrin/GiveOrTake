@@ -2,6 +2,7 @@ import { DataTypes } from 'sequelize'
 import { sequelize } from '../config/database.js'
 import { GuessStat } from './guessStat.js'
 import { Question } from './question.js'
+import { ResetCode } from './resetCode.js'
 import { User } from './user.js'
 
 export const initDatabase = async () => {
@@ -24,4 +25,4 @@ const addDifficultyColumn = async () => {
   }
 }
 
-export { sequelize, Question, GuessStat, User }
+export { sequelize, Question, GuessStat, User, ResetCode }
