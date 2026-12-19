@@ -73,7 +73,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
     const { email } = req.body ?? {} // data player sends
 
     await sendResetCode(getText(email, 'Email'))
-    res.status(204).end() // the same answer if there's no account with this email
+    res.status(204).end() // the email is on its way
 }
 
 export const changeForgottenPassword = async (req: Request, res: Response) => {

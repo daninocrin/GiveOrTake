@@ -10,10 +10,10 @@ const MINUTE = 60 * 1000
 const CODE_MINUTES = 15 // how long a code works
 const MAX_TRIES = 5 // wrong codes before it stops working
 
-/** Emails a 6-digit code. Does nothing if there's no account with this email. */
+/** Emails a 6-digit code. */
 export const sendResetCode = async (email: string) => {
   const user = await User.findOne({ where: { email } })
-  if (!user) return
+  if (!user) throw new HttpError(404, "There's no account with this email")
 
   const userId = user.get('id') as number
 

@@ -71,7 +71,7 @@ const changePassword = () =>
     <!-- step 2: the code and the new password -->
     <form v-else class="mt-4 space-y-4" @submit.prevent="changePassword">
       <p class="text-sm">
-        If there's an account with this email, you get a code in a moment. Check your spam too.
+        We sent a code to <span class="font-field text-xl break-all">{{ email }}</span>. Check your spam too.
       </p>
 
       <label class="block">

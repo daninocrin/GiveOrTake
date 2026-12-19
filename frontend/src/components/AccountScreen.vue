@@ -3,10 +3,12 @@ import { ref } from 'vue'
 import { sendAuth } from '../auth'
 import type { Player } from '../types'
 import ForgotPassword from './ForgotPassword.vue'
+import PrivacyText from './PrivacyText.vue'
 
 defineProps<{ player: Player | null }>() // null when nobody is logged in
 const emit = defineEmits<{ loggedIn: [player: Player, isNew: boolean]; loggedOut: [] }>()
 
+const showPrivacy = ref(false) // opens and closes the privacy text
 const isDeleting = ref(false) // true when the player wants to delete the account
 const hasForgotten = ref(false) // true when the player forgot the password
 const isRegistering = ref(false) // switches between log in and register
@@ -82,8 +84,10 @@ const deleteAccount = async () => {
 </script>
 
 <template>
+  <PrivacyText v-if="showPrivacy" @close="showPrivacy = false" />
+
   <!-- delete the account -->
-  <main v-if="player && isDeleting" class="mx-auto my-auto w-full max-w-sm">
+  <main v-else-if="player && isDeleting" class="mx-auto my-auto w-full max-w-sm">
     <h2 class="text-center text-2xl">Delete account</h2>
     <p class="mt-4 text-sm">This deletes your account forever. You can't undo it.</p>
 
@@ -114,6 +118,9 @@ const deleteAccount = async () => {
     <p v-if="errorMessage" class="mt-4 text-accent-dark" role="alert">{{ errorMessage }}</p>
     <p class="mt-8 text-sm">
       <button class="cursor-pointer underline underline-offset-4" @click="toggleDeleting">Delete account</button>
+    </p>
+    <p class="mt-3 text-sm">
+      <button class="cursor-pointer underline underline-offset-4" @click="showPrivacy = true">Privacy</button>
     </p>
   </main>
 
@@ -205,6 +212,9 @@ const deleteAccount = async () => {
       <button class="cursor-pointer underline underline-offset-4" @click="hasForgotten = true">
         Forgot your password?
       </button>
+    </p>
+    <p class="mt-3 text-center text-sm">
+      <button class="cursor-pointer underline underline-offset-4" @click="showPrivacy = true">Privacy</button>
     </p>
   </main>
 </template>
