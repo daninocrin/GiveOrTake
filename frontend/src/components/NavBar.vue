@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineEmits(['home', 'account', 'settings'])
+defineEmits(['home', 'modes', 'leaderboard', 'account', 'settings'])
 </script>
 
 <template>
@@ -7,10 +7,10 @@ defineEmits(['home', 'account', 'settings'])
     <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base" @click="$emit('home')">
       Home
     </button>
-    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base">
+    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base" @click="$emit('modes')">
       Modes
     </button>
-    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base">
+    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base" @click="$emit('leaderboard')">
       Leaderboard
     </button>
 

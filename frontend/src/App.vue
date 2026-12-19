@@ -5,6 +5,7 @@ import CampFire from './components/CampFire.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
 import NavBar from './components/NavBar.vue'
+import PixelWindow from './components/PixelWindow.vue'
 import ResultScreen from './components/ResultScreen.vue'
 import SettingsWindow from './components/SettingsWindow.vue'
 import ShareButton from './components/ShareButton.vue'
@@ -50,7 +51,14 @@ const fireStage = computed(() => {
   return stage
 })
 
-const showSettings = ref(false) // opens and closes the settings window
+type WindowName = 'modes' | 'leaderboard' | 'settings'
+const openWindow = ref<WindowName | null>(null) // only one window is open at a time
+
+// the same button opens and closes a window
+const toggleWindow = (name: WindowName) => {
+  openWindow.value = openWindow.value === name ? null : name
+}
+
 const isSoundOn = ref(localStorage.getItem('sound') !== 'off') // the browser remembers the choice
 const volume = ref(Number(localStorage.getItem('volume') ?? 60)) // in percent, also remembered
 setVolume(volume.value)
@@ -152,18 +160,28 @@ const changeVolume = (level: number) => {
       </ResultScreen>
     </div>
 
+    <PixelWindow v-if="openWindow === 'modes'" class="left-2" title="Modes" @close="openWindow = null">
+      <p>Coming soon!</p>
+      <p class="mt-2 text-sm">New ways to play, like crazy units and counting in your head.</p>
+    </PixelWindow>
+    <PixelWindow v-if="openWindow === 'leaderboard'" class="left-2" title="Leaderboard" @close="openWindow = null">
+      <p>Coming soon!</p>
+      <p class="mt-2 text-sm">See how good your guesses are compared to other players.</p>
+    </PixelWindow>
     <SettingsWindow
-      v-if="showSettings"
+      v-if="openWindow === 'settings'"
       :is-sound-on="isSoundOn"
       :volume="volume"
-      @close="showSettings = false"
+      @close="openWindow = null"
       @toggle-sound="toggleSound"
       @change-volume="changeVolume"
     />
     <NavBar
       @home="screen = 'home'"
       @account="screen = 'account'"
-      @settings="showSettings = !showSettings"
+      @modes="toggleWindow('modes')"
+      @leaderboard="toggleWindow('leaderboard')"
+      @settings="toggleWindow('settings')"
     />
   </div>
 </template>

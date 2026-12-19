@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PixelWindow from './PixelWindow.vue'
+
 defineProps<{ isSoundOn: boolean; volume: number }>()
 defineEmits<{ close: []; toggleSound: []; changeVolume: [level: number] }>()
 
@@ -6,22 +8,8 @@ const LEVELS = [0, 20, 40, 60, 80, 100] // one bar for each, in percent
 </script>
 
 <template>
-  <section class="fixed right-2 bottom-16 w-72 border-4 border-accent bg-card text-ink" aria-label="Settings">
-    <div class="flex items-center justify-between bg-accent pb-1 pl-2">
-      <h2>Settings</h2>
-      <button
-        class="bevel flex size-8 cursor-pointer items-center justify-center hover:brightness-110"
-        aria-label="Close settings"
-        @click="$emit('close')"
-      >
-        <!-- pixel cross -->
-        <svg class="size-[14px]" viewBox="0 0 7 7" fill="currentColor" shape-rendering="crispEdges">
-          <path d="M0 0h2v1h1v1h1v-1h1v-1h2v2h-1v1h-1v1h1v1h1v2h-2v-1h-1v-1h-1v1h-1v1h-2v-2h1v-1h1v-1h-1v-1h-1z" />
-        </svg>
-      </button>
-    </div>
-
-    <div class="space-y-4 p-4">
+  <PixelWindow class="right-2" title="Settings" @close="$emit('close')">
+    <div class="space-y-4">
       <div class="flex items-center justify-between">
         <span>Sound:</span>
         <button
@@ -57,5 +45,5 @@ const LEVELS = [0, 20, 40, 60, 80, 100] // one bar for each, in percent
         </div>
       </div>
     </div>
-  </section>
+  </PixelWindow>
 </template>
