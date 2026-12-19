@@ -16,6 +16,13 @@ interface GuessResult {
   rating: Rating
 }
 
+// what the player reads after a guess
+const REACTIONS: Record<Rating, string> = {
+  good: 'Great guess! You feed the fire',
+  okay: 'Not bad, the fire holds',
+  poor: 'Way off! The fire fades',
+}
+
 const emit = defineEmits<{
   rated: [rating: Rating]
   finish: [playedQuestions: PlayedQuestion[]]
@@ -85,6 +92,7 @@ const nextQuestion = () => {
       />
       {{ currentQuestion.unit }}
     </div>
+    <p v-if="result" class="mt-4 mb-2 text-lg font-bold">{{ REACTIONS[result.rating] }}</p>
     <GuessFeedback v-if="result" :answer="result.answer" :difference="result.difference" :unit="result.unit" />
     <button v-else class="btn" @click="submitGuess">Guess</button>
     <button v-if="result" class="btn" @click="nextQuestion">

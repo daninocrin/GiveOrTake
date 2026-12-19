@@ -1,10 +1,31 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 defineEmits(['play'])
+
+const showRules = ref(false) // opens and closes the rules
 </script>
 
 <template>
   <main class="my-auto text-center">
     <p>Guess how long things take. 5 new questions every day.</p>
     <button class="btn" @click="$emit('play')">Play</button>
+
+    <div class="mt-6">
+      <button
+        class="cursor-pointer text-sm underline underline-offset-4"
+        :aria-expanded="showRules"
+        @click="showRules = !showRules"
+      >
+        {{ showRules ? 'Hide rules' : 'How to play' }}
+      </button>
+    </div>
+
+    <ol v-if="showRules" class="mt-4 list-decimal space-y-2 pl-8 text-left text-sm">
+      <li>You get 5 questions about how long something takes.</li>
+      <li>Type your best guess. The unit is already given.</li>
+      <li>A good guess feeds the fire. A bad one makes it fade.</li>
+      <li>Keep the fire alive, and come back tomorrow for 5 new questions!</li>
+    </ol>
   </main>
 </template>

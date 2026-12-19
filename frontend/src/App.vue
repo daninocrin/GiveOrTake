@@ -36,7 +36,7 @@ const goHome = () => {
     <!-- play area -->
     <div class="my-auto flex min-h-96 w-full flex-col max-w-xl border-6 border-accent bg-card p-6 sm:p-8 text-ink">
       <CampFire :stage="fireStage" />
-      <ResultScreen v-if="results.length > 0" :results="results" @home="goHome" />
+      <ResultScreen v-if="results.length > 0" :results="results" :fire-stage="fireStage" @home="goHome" />
       <GameScreen v-else-if="isPlaying" @rated="updateFire" @finish="results = $event" />
       <HomeScreen v-else @play="isPlaying = true" />
     </div>
