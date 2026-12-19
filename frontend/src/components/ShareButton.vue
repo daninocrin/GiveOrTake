@@ -1,34 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { PlayedQuestion } from '../types'
 
-const props = defineProps<{ results: PlayedQuestion[]; fireStage: number; date: string }>()
+const props = defineProps<{ fireStage: number }>()
 
-const EMOJIS = { good: '🔥', okay: '🪵', poor: '💨' }
+const message = ref('') // shown for a moment instead of the icon
 
-// one ending for each stage of the fire, from 0 to 6
-const ENDINGS = [
-  'My fire went out',
-  'Only a few embers are left',
-  'I kept a small flame alive!',
-  'I ended with a cozy campfire!',
-  'I ended with a warm fire!',
-  'I ended with a big fire!',
-  'I lit a huge blaze!',
-]
-
-const buttonText = ref('Share')
-
-/** Makes the text to share, without giving away the answers. */
+/** Makes the text to share. At stage 0 the fire is out. */
 const getShareText = () => {
-  const day = new Date(props.date).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
-  const emojis = props.results.map((result) => EMOJIS[result.rating]).join('')
+  const text =
+    props.fireStage > 0
+      ? 'I kept my campfire alive today. Can you?'
+      : 'My campfire went out today. Can you do better?'
 
-  return `Give or Take, ${day}\n${emojis}\n${ENDINGS[props.fireStage]}\nhttps://giveortake.fun`
+  return `${text}\nhttps://giveortake.fun`
 }
 
 const share = async () => {
@@ -44,15 +28,22 @@ const share = async () => {
   // computers copy the text
   try {
     await navigator.clipboard.writeText(text)
-    buttonText.value = 'Copied!'
+    message.value = 'Copied!'
   } catch {
-    buttonText.value = "Can't copy"
+    message.value = "Can't copy"
   }
 
-  setTimeout(() => (buttonText.value = 'Share'), 2000)
+  setTimeout(() => (message.value = ''), 2000)
 }
 </script>
 
 <template>
-  <button class="btn" @click="share">{{ buttonText }}</button>
+  <button class="btn" :aria-label="message || 'Share'" @click="share">
+    <template v-if="message">{{ message }}</template>
+    <!-- pixel share icon: three dots connected by two lines -->
+    <svg v-else class="size-[27px]" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges">
+      <path d="M6 0h3v3h-3zM0 3h3v3h-3zM6 6h3v3h-3z" />
+      <path d="M5 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM3 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1z" />
+    </svg>
+  </button>
 </template>
