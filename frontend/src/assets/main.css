@@ -38,3 +38,13 @@
     box-shadow: none; /* looks pressed */
   }
 }
+
+/* hide the up and down arrows in the guess field */
+input[type='number'] {
+  appearance: textfield; /* Firefox */
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none; /* Chrome and Safari */
+}
