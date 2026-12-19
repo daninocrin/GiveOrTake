@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import GuessFeedback from './GuessFeedback.vue'
-import type { PlayedQuestion } from '../types'
+import type { PlayedQuestion, Rating } from '../types'
 
 interface Question {
   id: number
@@ -13,9 +13,13 @@ interface GuessResult {
   answer: number
   difference: number
   unit: string
+  rating: Rating
 }
 
-const emit = defineEmits<{ finish: [playedQuestions: PlayedQuestion[]] }>()
+const emit = defineEmits<{
+  rated: [rating: Rating]
+  finish: [playedQuestions: PlayedQuestion[]]
+}>()
 
 const questions = ref<Question[]>([]) // today's questions, empty until loaded
 const currentIndex = ref(0) // which question we're on, 0 is the first
@@ -41,7 +45,10 @@ const submitGuess = async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ questionId: question.id, guess: guess.value }),
   })
-  result.value = await response.json()
+  const guessResult: GuessResult = await response.json()
+
+  result.value = guessResult
+  emit('rated', guessResult.rating) // tells App.vue how good the guess was
 }
 
 // remember this guess, then go to the next question or finish the game
