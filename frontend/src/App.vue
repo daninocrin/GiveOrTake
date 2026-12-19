@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import CampFire from './components/CampFire.vue'
 import HomeScreen from './components/HomeScreen.vue'
 import GameScreen from './components/GameScreen.vue'
+import NavBar from './components/NavBar.vue'
 import ResultScreen from './components/ResultScreen.vue'
 import ShareButton from './components/ShareButton.vue'
 import { pauseMusic, playMusic } from './music'
@@ -76,7 +77,8 @@ const toggleSound = () => {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col items-center p-4">
+  <!-- the space at the bottom (pb-20) keeps the bar from covering the game -->
+  <div class="flex min-h-screen flex-col items-center p-4 pb-20">
     <button
       class="absolute top-4 right-4 cursor-pointer p-2 text-title hover:brightness-110"
       :aria-label="isSoundOn ? 'Turn music off' : 'Turn music on'"
@@ -111,5 +113,7 @@ const toggleSound = () => {
         <ShareButton :fire-stage="fireStage" />
       </ResultScreen>
     </div>
+
+    <NavBar @home="screen = 'home'" />
   </div>
 </template>

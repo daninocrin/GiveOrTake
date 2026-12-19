@@ -46,8 +46,8 @@ const draw = () => {
 
   // wood
   block(10, 28, 16, 2, '#7a3b2e')
-  block(7, 29, 5, 2, '#5b2a4a')
-  block(24, 29, 5, 2, '#5b2a4a')
+  block(7, 29, 5, 2, '#3a241c')
+  block(24, 29, 5, 2, '#3a241c')
 
   // smoke when the fire is almost out
   if (height < 6) {

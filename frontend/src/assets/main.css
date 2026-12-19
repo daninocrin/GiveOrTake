@@ -17,12 +17,12 @@
 
 /* theme colors, each one becomes a class like bg-page or text-ink */
 @theme {
-  --color-page: #5b2a4a; /* background */
-  --color-title: #ffcf9e; /* game name */
-  --color-card: #ffeed9; /* play area */
-  --color-ink: #4a1f3c; /* text in the play area */
-  --color-accent: #f2785c; /* buttons and border */
-  --color-accent-dark: #a83f2c; /* edge of the buttons */
+  --color-page: #3a241c; /* background */
+  --color-title: #ffc27a; /* game name */
+  --color-card: #fbe6c8; /* play area */
+  --color-ink: #3a241c; /* text in the play area */
+  --color-accent: #e39a3b; /* buttons and border */
+  --color-accent-dark: #9c5f17; /* edge of the buttons */
 
   --font-sans: 'Silkscreen', monospace; /* the font of the whole game */
 }
