@@ -5,6 +5,7 @@ import type { PlayedQuestion, Rating } from '../types'
 
 interface Question {
   id: number
+  difficulty: string
   text: string
   unit: string
 }
@@ -20,7 +21,7 @@ interface GuessResult {
 const REACTIONS: Record<Rating, string> = {
   good: 'Great guess! You feed the fire',
   okay: 'Not bad, the fire holds',
-  poor: 'Way off! The fire fades',
+  poor: 'Not this time! The fire fades a bit',
 }
 
 const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today
@@ -109,6 +110,7 @@ const nextQuestion = () => {
 
 <template>
   <main v-if="currentQuestion" class="my-auto text-center">
+    <p class="mb-3 text-sm">Difficulty: {{ currentQuestion.difficulty }}</p>
     <p class="text-xl">{{ currentQuestion.text }}</p>
     <div class="mt-6 mb-2">
       <input

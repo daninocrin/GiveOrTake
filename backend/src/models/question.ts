@@ -12,6 +12,12 @@ export const Question = sequelize.define('Question',
             type: DataTypes.STRING,
             allowNull: false
         },
+        difficulty: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: 'medium',
+            validate: {isIn: [['easy', 'medium', 'hard']]}
+        },
         text: {
             type: DataTypes.STRING,
             allowNull: false,

@@ -3,7 +3,7 @@ import { getToday, getYesterday } from '../utils/dates.js'
 import { HttpError } from '../utils/httpError.js'
 import { countGuess } from './statsService.js'
 
-const GOOD_LIMIT = 1.25 // up to 1.25 times too big or too small is good
+const GOOD_LIMIT = 1.4 // up to 1.4 times too big or too small is good
 const OKAY_LIMIT = 2 // up to 2 times too big or too small is okay, more is poor
 
 /** Rates a guess by how many times it is too big or too small, so both count the same. */
