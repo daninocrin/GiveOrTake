@@ -3,13 +3,30 @@ defineEmits(['home', 'settings'])
 </script>
 
 <template>
-  <nav class="bar fixed inset-x-0 bottom-0 flex h-14 items-center gap-2 bg-accent px-2 text-ink">
-    <button class="bevel cursor-pointer px-4 py-2 hover:brightness-110" @click="$emit('home')">
+  <nav class="bar fixed inset-x-0 bottom-0 flex h-14 items-center gap-1 sm:gap-2 bg-accent px-2 text-ink">
+    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base" @click="$emit('home')">
       Home
+    </button>
+    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base">
+      Modes
+    </button>
+    <button class="bevel h-10 cursor-pointer px-2 text-xs hover:brightness-110 sm:px-4 sm:text-base">
+      Leaderboard
     </button>
 
     <button
       class="bevel ml-auto flex size-10 cursor-pointer items-center justify-center hover:brightness-110"
+      aria-label="Account"
+    >
+      <!-- pixel person -->
+      <svg class="size-[22px]" viewBox="0 0 11 11" fill="currentColor" shape-rendering="crispEdges">
+        <path d="M4 0h3v5h-3zM3 1h5v3h-5z" />
+        <path d="M2 6h7v1h-7zM1 7h9v1h-9zM0 8h11v3h-11z" />
+      </svg>
+    </button>
+
+    <button
+      class="bevel flex size-10 cursor-pointer items-center justify-center hover:brightness-110"
       aria-label="Settings"
       @click="$emit('settings')"
     >
