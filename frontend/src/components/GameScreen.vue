@@ -36,18 +36,28 @@ const currentQuestion = computed(() => questions.value[currentIndex.value])
 const isLastQuestion = computed(() => currentIndex.value === questions.value.length - 1)
 const guess = ref<number | null>(null) // what the player typed
 const result = ref<GuessResult | null>(null) // empty until the player guesses
+const errorMessage = ref('') // shown when something goes wrong
 let isSending = false // true while the backend checks a guess
 
-// get the questions when this screen opens
-onMounted(async () => {
-  const response = await fetch('/api/questions/today')
-  const todayQuestions: Question[] = await response.json()
+const loadQuestions = async () => {
+  errorMessage.value = ''
 
-  // skip the ones the player already guessed
-  questions.value = todayQuestions.filter(
-    (question) => !props.playedQuestions.some((played) => played.id === question.id),
-  )
-})
+  try {
+    const response = await fetch('/api/questions/today')
+    if (!response.ok) throw new Error('Loading the questions failed')
+
+    const todayQuestions: Question[] = await response.json()
+
+    // skip the ones the player already guessed
+    questions.value = todayQuestions.filter(
+      (question) => !props.playedQuestions.some((played) => played.id === question.id),
+    )
+  } catch {
+    errorMessage.value = "Couldn't load the questions. Try again in a moment."
+  }
+}
+
+onMounted(loadQuestions) // get the questions when this screen opens
 
 // send the guess to the backend
 const submitGuess = async () => {
@@ -57,17 +67,27 @@ const submitGuess = async () => {
   if (isSending) return // a double click counts as one guess
 
   isSending = true
+  errorMessage.value = ''
+
   try {
     const response = await fetch('/api/questions/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ questionId: question.id, guess: playerGuess }),
     })
-    if (!response.ok) return
+
+    // the question isn't from today anymore
+    if (response.status === 404) {
+      errorMessage.value = 'A new day has started! Refresh the page for new questions.'
+      return
+    }
+    if (!response.ok) throw new Error('Sending the guess failed')
 
     const guessResult: GuessResult = await response.json()
     result.value = guessResult
     emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult })
+  } catch {
+    errorMessage.value = "Couldn't send your guess. Try again in a moment."
   } finally {
     isSending = false
   }
@@ -100,11 +120,18 @@ const nextQuestion = () => {
       />
       {{ currentQuestion.unit }}
     </div>
+    <p v-if="errorMessage" class="mt-4 text-accent-dark" role="alert">{{ errorMessage }}</p>
     <p v-if="result" class="mt-4 mb-2 text-lg font-bold">{{ REACTIONS[result.rating] }}</p>
     <GuessFeedback v-if="result" :answer="result.answer" :difference="result.difference" :unit="result.unit" />
     <button v-else class="btn" @click="submitGuess">Guess</button>
     <button v-if="result" class="btn" @click="nextQuestion">
       {{ isLastQuestion ? 'See results' : 'Next question' }}
     </button>
+  </main>
+
+  <!-- the questions couldn't be loaded -->
+  <main v-else-if="errorMessage" class="my-auto text-center">
+    <p role="alert">{{ errorMessage }}</p>
+    <button class="btn" @click="loadQuestions">Try again</button>
   </main>
 </template>
