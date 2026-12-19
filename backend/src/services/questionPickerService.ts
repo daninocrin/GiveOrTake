@@ -1,6 +1,6 @@
 import { Question, sequelize } from '../models/index.js'
 import type { Model } from 'sequelize'
-import { getToday } from '../utils/getToday.js'
+import { getToday } from '../utils/dates.js'
 
 // variables
 const QUESTIONS_PER_DAY = 5 // questions per day limit
@@ -35,12 +35,11 @@ const pickNewQuestions = async (today: string) => {
 }
 
 /**
- * Gets today's questions, the same ones for every player.
- * Picks new ones if there are none for today yet.
+ * Finds today's questions, or picks new ones if there are none yet.
  *
  * @returns today's questions, including their answers
  */
-export const getTodayQuestions = async () => {
+const findOrPickQuestions = async () => {
   const today = getToday()
 
   const questionsToday = await Question.findAll({ where: { lastUsed: today } })
@@ -50,6 +49,23 @@ export const getTodayQuestions = async () => {
   }
 
   return pickNewQuestions(today)
+}
+
+let currentSearch: ReturnType<typeof findOrPickQuestions> | null = null // the search that's running now
+
+/**
+ * Gets today's questions, the same ones for every player.
+ * If a search is already running, everyone waits for that one,
+ * so two players can never start two different picks.
+ *
+ * @returns today's questions, including their answers
+ */
+export const getTodayQuestions = () => {
+  currentSearch ??= findOrPickQuestions().finally(() => {
+    currentSearch = null // done, the next player starts a new search
+  })
+
+  return currentSearch
 }
 
 /**

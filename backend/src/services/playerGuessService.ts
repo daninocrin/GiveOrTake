@@ -1,5 +1,5 @@
 import { Question } from '../models/index.js'
-import { getToday } from '../utils/getToday.js'
+import { getToday, getYesterday } from '../utils/dates.js'
 import { HttpError } from '../utils/httpError.js'
 
 const GOOD_LIMIT = 0.2 // up to 20% off is good
@@ -22,8 +22,11 @@ const getRating = (difference: number, answer: number) => {
 export const checkGuess = async (questionId: number, guess: number) => {
     const question = await Question.findByPk(questionId)
 
+    // yesterday is allowed too, for players who are still playing after midnight
+    const allowedDates = [getToday(), getYesterday()]
+
     // same error for both, so nobody can find out which questions exist
-    if (!question || question.get('lastUsed') !== getToday()) {
+    if (!question || !allowedDates.includes(question.get('lastUsed') as string)) {
         throw new HttpError(404, 'Question not found')
     }
 
