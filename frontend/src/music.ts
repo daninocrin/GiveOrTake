@@ -240,16 +240,17 @@ export const setVolume = (percent: number) => {
   master.gain.setTargetAtTime(volume, audio.currentTime, 0.05) // quickly, but without a click
 }
 
-/** The sound after a guess, always 3 harp notes, the same harp as the music: up for good, a small climb for okay, down for poor. */
+/** The sound after a guess, 3 harp notes, the same harp as the music: up for good (4 for perfect), a small climb for okay, down for poor. */
 export const playReaction = (rating: Rating) => {
   if (!audio || !isPlaying) return // the sound is off
 
   const player = audio
   const time = player.currentTime + 0.02
-  const notes = { good: [72, 76, 79], okay: [69, 71, 72], poor: [62, 57, 50] }[rating] // C E G, A B C, D A D
+  const gap = rating === 'perfect' ? 0.11 : 0.16 // perfect has 4 notes, a bit faster so it ends at the same time
+  const notes = { perfect: [72, 76, 79, 84], good: [72, 76, 79], okay: [69, 71, 72], poor: [62, 57, 50] }[rating] // C E G C, C E G, A B C, D A D
 
   notes.forEach((note, i) => {
-    const start = time + i * 0.16
+    const start = time + i * gap
     playNote(player, 'harp', note, start, 'triangle', 0.3, 0.005, 1.4)
     playNote(player, 'harp', note + 12, start, 'sine', 0.06, 0.004, 0.6)
   })

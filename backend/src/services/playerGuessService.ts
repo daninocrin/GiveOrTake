@@ -4,6 +4,7 @@ import { HttpError } from '../utils/httpError.js'
 import { countGuess } from './statsService.js'
 import { addPlayedQuestion } from './streakService.js'
 
+const PERFECT_LIMIT = 1.05 // up to 5% too big or too small is perfect
 const GOOD_LIMIT = 1.4 // up to 1.4 times too big or too small is good
 const OKAY_LIMIT = 2 // up to 2 times too big or too small is okay, more is poor
 
@@ -15,6 +16,10 @@ const getRating = (guess: number, answer: number) => {
 
   const timesOff = Math.max(guess, answer) / Math.min(guess, answer) // 2 means double or half
   const roundedTimesOff = Math.round(timesOff * 1000) / 1000 // computers aren't exact with decimals
+
+  if (roundedTimesOff <= PERFECT_LIMIT) {
+    return 'perfect'
+  }
 
   if (roundedTimesOff <= GOOD_LIMIT) {
     return 'good'
@@ -45,7 +50,7 @@ export const checkGuess = async (questionId: number, guess: number, playerId: nu
 
     const date = question.get('lastUsed') as string
 
-    await countGuess(date, questionId, rating === 'good')
+    await countGuess(date, questionId, rating === 'good' || rating === 'perfect')
     const streak = playerId ? await addPlayedQuestion(playerId, date, questionId) : undefined
 
     return {

@@ -21,13 +21,14 @@ interface GuessResult {
 
 // what the player reads after a guess
 const REACTIONS: Record<Rating, string> = {
+  perfect: 'PERFECT! The fire roars',
   good: 'Great guess! You feed the fire',
   okay: 'Not bad, the fire holds',
   poor: 'Not this time! The fire fades a bit',
 }
 
 const TIMEOUT_REACTION = "Time's up! The fire fades a bit"
-const TIME_LIMIT = 20 // seconds the player gets for each question
+const TIME_LIMIT = 25 // seconds the player gets for each question
 const WARNING_TIME = 10 // the bar changes color when this many seconds are left
 
 const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today

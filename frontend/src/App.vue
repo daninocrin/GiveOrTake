@@ -44,12 +44,12 @@ const playButtonText = computed(() => {
   return 'Play'
 })
 
-// size of the campfire: good guesses make it bigger, poor ones smaller
+// size of the campfire: good and perfect guesses make it bigger, poor ones smaller
 const fireStage = computed(() => {
   let stage = START_STAGE
 
   for (const question of playedQuestions.value) {
-    if (question.rating === 'good' && stage < MAX_STAGE) stage++
+    if ((question.rating === 'good' || question.rating === 'perfect') && stage < MAX_STAGE) stage++
     if (question.rating === 'poor' && stage > 0) stage--
   }
 
