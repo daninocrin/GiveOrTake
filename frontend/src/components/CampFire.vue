@@ -1,91 +1,103 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{ stage: number }>() // 0 is only smoke, 6 is a huge blaze
 
-const FLAME_HEIGHTS = [0, 4, 9, 14, 19, 23, 27] // in pixels, one for each stage
-const CENTER = 18 // middle of the drawing
-const GROUND = 28 // where the flame starts
+// the rows in campfire.png: 0 smoke, 1 small, 2 default, 3 big, 4 huge
+const ROWS = [0, 1, 1, 2, 3, 3, 4] // the fire for each stage
+const FIRST_CHANGE_ROW = 5 // here the fire grows from row 0 to 1, the next row is 1 to 2, and so on
 
-const canvas = ref<HTMLCanvasElement | null>(null)
 const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches // player wants less movement
 
-let height = FLAME_HEIGHTS[props.stage] ?? 0 // current height of the flame
-let tick = 0 // goes up with every drawing, makes the flame move
-let timer: number | undefined
+const fire = computed(() => ROWS[props.stage] ?? 0)
+const row = ref(fire.value) // the row on the screen
+const change = ref<'grow' | 'shrink' | null>(null) // null when the fire just burns
 
-const draw = () => {
-  const pen = canvas.value?.getContext('2d')
-  if (!pen) return
+// go to a fire of another size, growing and shrinking use the same row
+watch(fire, (newFire, oldFire) => {
+  const isNextSize = Math.abs(newFire - oldFire) === 1
 
-  // draws one block of pixels
-  const block = (x: number, y: number, width: number, blockHeight: number, color: string) => {
-    pen.fillStyle = color
-    pen.fillRect(x, y, width, blockHeight)
+  if (isCalm || !isNextSize) {
+    stopChange()
+    return
   }
 
-  // draws one centered row of the flame
-  const row = (y: number, width: number, color: string, shift = 0) => {
-    const size = Math.max(1, Math.round(width))
-    block(Math.floor(CENTER - size / 2) + shift, y, size, 1, color)
-  }
-
-  pen.clearRect(0, 0, 36, 32)
-
-  // flame, row by row from top to bottom
-  for (let i = 0; i < height; i++) {
-    const y = GROUND - height + i
-    const progress = (i + 1) / height // 0 at the top, 1 at the bottom
-    const width = height * 0.92 * Math.min(1, progress * 1.25) * (progress > 0.92 ? 0.8 : 1)
-    const shift = progress < 0.65 && height > 5 && (i + tick) % 4 > 1 ? 1 : 0 // flicker
-
-    row(y, width, '#e8503a', shift)
-    if (progress > 0.3 && width > 3) row(y, width * 0.62, '#ff9a3d')
-    if (progress > 0.6 && width > 5) row(y, width * 0.32, '#ffe08a')
-  }
-
-  // wood
-  block(10, 28, 16, 2, '#7a3b2e')
-  block(7, 29, 5, 2, '#3a241c')
-  block(24, 29, 5, 2, '#3a241c')
-
-  // smoke when the fire is almost out
-  if (height < 6) {
-    for (let i = 0; i < 4; i++) {
-      const y = 24 - ((tick + i * 5) % 20)
-      block((y + i) % 4 < 2 ? 17 : 19, y, 2, 2, '#b9a3ab')
-    }
-  }
-}
-
-// move the flame a bit closer to the height of its stage, then draw it
-const update = () => {
-  if (!isCalm) tick++
-
-  const target = FLAME_HEIGHTS[props.stage] ?? 0
-  if (height < target) height++
-  if (height > target) height--
-
-  draw()
-}
-
-onMounted(() => {
-  draw()
-  timer = window.setInterval(update, 200)
+  row.value = FIRST_CHANGE_ROW + Math.min(newFire, oldFire)
+  change.value = newFire > oldFire ? 'grow' : 'shrink'
 })
 
-onUnmounted(() => window.clearInterval(timer))
+// the fire has its new size
+const stopChange = () => {
+  row.value = fire.value
+  change.value = null
+}
 </script>
 
 <template>
-  <canvas ref="canvas" class="campfire" width="36" height="32" role="img" aria-label="Campfire"></canvas>
+  <div
+    class="campfire"
+    :class="[change, { smoke: row === 0 }]"
+    :style="{ backgroundPositionY: `${row * -160}px` }"
+    role="img"
+    aria-label="Campfire"
+    @animationend="stopChange"
+  ></div>
 </template>
 
 <style scoped>
+/* shows one frame of the picture, 4 times bigger: a frame is 32 by 40 pixels, and a row has 6 of them */
 .campfire {
-  width: 144px;
-  height: 128px;
-  margin: -24px auto 28px; /* top: moves the fire up, bottom: space to the text */
+  width: 128px;
+  height: 160px;
+  margin: -24px auto 20px; /* top: moves the fire up, bottom: space to the text */
+  background: url('../assets/campfire.png') 0 0 / 768px 1440px;
   image-rendering: pixelated; /* keeps the pixels sharp */
+  animation: burn 0.9s steps(6) infinite;
+}
+
+/* smoke is slower than fire */
+.smoke {
+  animation-duration: 1.2s;
+}
+
+/* a change plays only once */
+.grow {
+  animation: grow 0.6s steps(6);
+}
+
+.shrink {
+  animation: shrink 0.6s steps(6);
+}
+
+/* goes through the 6 frames of a row */
+@keyframes burn {
+  to {
+    background-position-x: -768px;
+  }
+}
+
+/* the same, but another name makes it start at the first frame */
+@keyframes grow {
+  to {
+    background-position-x: -768px;
+  }
+}
+
+/* from the last frame back to the first */
+@keyframes shrink {
+  from {
+    background-position-x: -640px;
+  }
+
+  to {
+    background-position-x: 128px;
+  }
+}
+
+/* the player wants less movement */
+@media (prefers-reduced-motion: reduce) {
+  .campfire {
+    animation: none;
+  }
 }
 </style>
