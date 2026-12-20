@@ -11,6 +11,7 @@ import SettingsWindow from './components/SettingsWindow.vue'
 import ShareButton from './components/ShareButton.vue'
 import { pauseMusic, playMusic, setVolume } from './music'
 import { getToday, loadProgress, saveProgress } from './progress'
+import { finishDay, getStreak } from './streak'
 import type { PlayedQuestion, Player } from './types'
 
 const QUESTIONS_PER_DAY = 5 // the same as in the backend
@@ -26,6 +27,9 @@ const player = ref<Player | null>(null) // who is logged in, null is nobody
 const isNewPlayer = ref(false) // true right after registering
 
 const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
+
+// days in a row the player finished, today counts too if they already did
+const streak = ref(isFinished.value ? finishDay(gameDate) : getStreak())
 
 // shown on the home screen as long as someone is logged in
 const welcomeText = computed(() => {
@@ -68,6 +72,7 @@ const startGame = () => {
   gameDate = getToday()
   playedQuestions.value = loadProgress() // load again, it could be a new day by now
   questionNumber.value = playedQuestions.value.length + 1
+  streak.value = getStreak()
   screen.value = isFinished.value ? 'results' : 'game'
 }
 
@@ -75,6 +80,8 @@ const startGame = () => {
 const addGuess = (question: PlayedQuestion) => {
   playedQuestions.value.push(question)
   saveProgress(gameDate, playedQuestions.value)
+
+  if (isFinished.value) streak.value = finishDay(gameDate)
 }
 
 // browsers only allow sound after a click or key press, so start at the very first one
@@ -178,7 +185,7 @@ const changeVolume = (level: number) => {
       @change-volume="changeVolume"
     />
     <NavBar
-      :streak="0"
+      :streak="streak"
       @home="screen = 'home'"
       @account="screen = 'account'"
       @modes="toggleWindow('modes')"
