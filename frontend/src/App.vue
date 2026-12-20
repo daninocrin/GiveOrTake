@@ -11,7 +11,7 @@ import SettingsWindow from './components/SettingsWindow.vue'
 import ShareButton from './components/ShareButton.vue'
 import { pauseMusic, playMusic, setVolume } from './music'
 import { getToday, loadProgress, saveProgress } from './progress'
-import { finishDay, getStreak } from './streak'
+import { finishDay, getStreak, moveStreakToAccount } from './streak'
 import type { PlayedQuestion, Player } from './types'
 
 const QUESTIONS_PER_DAY = 5 // the same as in the backend
@@ -28,8 +28,8 @@ const isNewPlayer = ref(false) // true right after registering
 
 const isFinished = computed(() => playedQuestions.value.length >= QUESTIONS_PER_DAY)
 
-// days in a row the player finished, today counts too if they already did
-const streak = ref(isFinished.value ? finishDay(gameDate) : getStreak())
+// days in a row the player finished, from the account or from the browser if nobody is logged in
+const streak = ref(getStreak())
 
 // shown on the home screen as long as someone is logged in
 const welcomeText = computed(() => {
@@ -72,16 +72,18 @@ const startGame = () => {
   gameDate = getToday()
   playedQuestions.value = loadProgress() // load again, it could be a new day by now
   questionNumber.value = playedQuestions.value.length + 1
-  streak.value = getStreak()
+  if (!player.value) streak.value = getStreak()
   screen.value = isFinished.value ? 'results' : 'game'
 }
 
 // remember every guess, also after a refresh
-const addGuess = (question: PlayedQuestion) => {
+const addGuess = (question: PlayedQuestion, accountStreak?: number) => {
   playedQuestions.value.push(question)
   saveProgress(gameDate, playedQuestions.value)
 
-  if (isFinished.value) streak.value = finishDay(gameDate)
+  // the backend counts for players with an account, the browser for everyone else
+  if (accountStreak !== undefined) streak.value = accountStreak
+  else if (isFinished.value) streak.value = finishDay(gameDate)
 }
 
 // browsers only allow sound after a click or key press, so start at the very first one
@@ -92,11 +94,18 @@ const startMusic = () => {
   if (isSoundOn.value) playMusic()
 }
 
+// shows the streak of the account, and adds what the player did before logging in
+const showAccountStreak = async (loggedInPlayer: Player) => {
+  streak.value = loggedInPlayer.streak
+  streak.value = (await moveStreakToAccount(loadProgress())) ?? streak.value
+}
+
 // the cookie tells the backend who this is, so players stay logged in after a refresh
 const loadPlayer = async () => {
   try {
     const response = await fetch('/api/auth/me')
     if (response.ok) player.value = await response.json()
+    if (player.value) await showAccountStreak(player.value)
   } catch {
     // the backend is down, the game still works without an account
   }
@@ -106,10 +115,12 @@ const logIn = (newPlayer: Player, isNew: boolean) => {
   player.value = newPlayer
   isNewPlayer.value = isNew
   screen.value = 'home'
+  showAccountStreak(newPlayer)
 }
 
 const logOut = () => {
   player.value = null
+  streak.value = getStreak()
   screen.value = 'home'
 }
 

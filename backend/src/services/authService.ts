@@ -1,10 +1,11 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { Op, ValidationError } from 'sequelize'
-import { ResetCode, User } from '../models/index.js'
+import { PlayedQuestion, ResetCode, User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { getBrokenRules } from '../utils/passwordRules.js'
 import { hasBadWord, isGoodUsername, isReservedUsername } from '../utils/usernameRules.js'
+import { getStreak } from './streakService.js'
 
 const DAYS_UNTIL_DELETED = 30 // time to change your mind
 
@@ -109,7 +110,19 @@ export const getPlayer = async (id: number) => {
   // the account is deleted, or will be
   if (!user || user.get('deleteAt')) throw new HttpError(401, 'Please log in again')
 
-  return { id: user.get('id'), username: user.get('username') }
+  return { id: user.get('id') as number, username: user.get('username') as string, streak: getStreak(user) }
+}
+
+/** Gives the id of the player who is logged in, or null if nobody is. */
+export const findPlayerId = async (token?: string) => {
+  if (!token) return null
+
+  try {
+    return (await getPlayer(verifyToken(token))).id
+  } catch (error) {
+    if (error instanceof HttpError) return null // an old token, the game still works without an account
+    throw error
+  }
 }
 
 /** Really deletes the players whose time is up. */
@@ -118,6 +131,7 @@ export const deleteOldAccounts = async () => {
 
   for (const user of users) {
     await ResetCode.destroy({ where: { userId: user.get('id') as number } })
+    await PlayedQuestion.destroy({ where: { userId: user.get('id') as number } })
     await user.destroy()
   }
 }

@@ -15,6 +15,7 @@ interface GuessResult {
   difference: number
   unit: string
   rating: Rating
+  streak?: number // only if the player is logged in
 }
 
 // what the player reads after a guess
@@ -26,7 +27,7 @@ const REACTIONS: Record<Rating, string> = {
 
 const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today
 const emit = defineEmits<{
-  guessed: [question: PlayedQuestion]
+  guessed: [question: PlayedQuestion, streak?: number]
   next: []
   finish: []
 }>()
@@ -84,9 +85,9 @@ const submitGuess = async () => {
     }
     if (!response.ok) throw new Error('Sending the guess failed')
 
-    const guessResult: GuessResult = await response.json()
+    const { streak, ...guessResult }: GuessResult = await response.json()
     result.value = guessResult
-    emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult })
+    emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult }, streak)
   } catch {
     errorMessage.value = "Couldn't send your guess. Try again in a moment."
   } finally {

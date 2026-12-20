@@ -16,5 +16,6 @@ export interface PlayedQuestion {
 export interface Player {
   id: number
   username: string
+  streak: number // days in a row they finished
   isSaved?: boolean // true if logging in stopped the account from being deleted
 }

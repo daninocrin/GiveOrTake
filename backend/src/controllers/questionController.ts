@@ -1,7 +1,9 @@
 import { Request, Response } from 'express'
 import { getTodayQuestions, toPlayerQuestion } from '../services/questionPickerService.js'
 import { checkGuess } from '../services/playerGuessService.js'
+import { findPlayerId } from '../services/authService.js'
 import { HttpError } from '../utils/httpError.js'
+import { COOKIE_NAME } from './authController.js'
 
 export const getDailyQuestions = async (req: Request, res: Response) => {
     const questions = await getTodayQuestions() // get today's questions
@@ -16,6 +18,6 @@ export const sendGuess = async (req: Request, res: Response) => {
         throw new HttpError(400, 'Invalid guess')
     }
 
-    const result = await checkGuess(questionId, guess) // check the guess
+    const result = await checkGuess(questionId, guess, await findPlayerId(req.cookies[COOKIE_NAME])) // check the guess
     res.json(result) // send result
 }

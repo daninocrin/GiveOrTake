@@ -16,7 +16,7 @@ defineEmits(['close'])
       <section>
         <h3 class="font-sans text-base">Without an account</h3>
         <p>
-          Today's guesses and your sound settings stay in your own browser. I only count how many people guess a
+          Today's guesses, your streak and your sound settings stay in your own browser. I only count how many people guess a
           question, not who they are.
         </p>
       </section>
@@ -26,7 +26,8 @@ defineEmits(['close'])
         <p>
           I save your email, your username, when you made your account, and your password in a form that nobody can
           read back, not even me. I need them to let you log in, and to send you a code if you forget your password.
-          Other players never see your email.
+          Other players never see your email. I also save your streak, and for a day or two which questions you did, to
+          count it.
         </p>
       </section>
 

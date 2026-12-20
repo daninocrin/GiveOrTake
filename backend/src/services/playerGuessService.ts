@@ -2,6 +2,7 @@ import { Question } from '../models/index.js'
 import { getToday, getYesterday } from '../utils/dates.js'
 import { HttpError } from '../utils/httpError.js'
 import { countGuess } from './statsService.js'
+import { addPlayedQuestion } from './streakService.js'
 
 const GOOD_LIMIT = 1.4 // up to 1.4 times too big or too small is good
 const OKAY_LIMIT = 2 // up to 2 times too big or too small is okay, more is poor
@@ -26,7 +27,8 @@ const getRating = (guess: number, answer: number) => {
   return 'poor'
 }
 
-export const checkGuess = async (questionId: number, guess: number) => {
+/** Checks a guess. The player is null if nobody is logged in, and then there's no streak in the result. */
+export const checkGuess = async (questionId: number, guess: number, playerId: number | null) => {
     const question = await Question.findByPk(questionId)
 
     // yesterday is allowed too, for players who are still playing after midnight
@@ -41,12 +43,16 @@ export const checkGuess = async (questionId: number, guess: number) => {
     const difference = Math.round(Math.abs(guess - answer) * 100) / 100 // how far off the guess was, rounded to 2 decimals
     const rating = getRating(guess, answer)
 
-    await countGuess(question.get('lastUsed') as string, questionId, rating === 'good')
+    const date = question.get('lastUsed') as string
+
+    await countGuess(date, questionId, rating === 'good')
+    const streak = playerId ? await addPlayedQuestion(playerId, date, questionId) : undefined
 
     return {
         answer: answer,
         difference: difference,
         unit: question.get('unit'),
-        rating: rating
+        rating: rating,
+        streak: streak
     }
 }

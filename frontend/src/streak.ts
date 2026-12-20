@@ -1,4 +1,5 @@
 import { getToday } from './progress'
+import type { PlayedQuestion } from './types'
 
 const STORAGE_KEY = 'streak'
 
@@ -47,4 +48,28 @@ export const finishDay = (date: string) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(newStreak))
 
   return getStreak()
+}
+
+/**
+ * Moves the streak and today's questions from the browser to the account of the player who is logged in.
+ *
+ * @returns the streak of the account, or null if there was nothing to move or it failed
+ */
+export const moveStreakToAccount = async (playedQuestions: PlayedQuestion[]): Promise<number | null> => {
+  const browserStreak = loadStreak()
+  if (!browserStreak && playedQuestions.length === 0) return null
+
+  try {
+    const response = await fetch('/api/streak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ browserStreak, questionIds: playedQuestions.map((question) => question.id) }),
+    })
+    if (!response.ok) return null
+
+    localStorage.removeItem(STORAGE_KEY) // it's in the account now
+    return (await response.json()).streak
+  } catch {
+    return null // the backend is down, the next visit tries again
+  }
 }

@@ -4,6 +4,7 @@ import { getToday } from '../utils/dates.js'
 
 // variables
 const DAILY_ORDER = ['easy', 'medium', 'easy', 'medium', 'hard'] // the difficulty of question 1 to 5
+export const QUESTIONS_PER_DAY = DAILY_ORDER.length
 const POOL_SHARE = 1 / 3 // pick from the oldest third of the questions
 
 /**

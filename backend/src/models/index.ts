@@ -1,6 +1,7 @@
 import { DataTypes, type ModelAttributeColumnOptions } from 'sequelize'
 import { sequelize } from '../config/database.js'
 import { GuessStat } from './guessStat.js'
+import { PlayedQuestion } from './playedQuestion.js'
 import { Question } from './question.js'
 import { ResetCode } from './resetCode.js'
 import { User } from './user.js'
@@ -30,4 +31,4 @@ const addColumn = async (table: string, name: string, options: ModelAttributeCol
   if (!columns[name]) await queryInterface.addColumn(table, name, options)
 }
 
-export { sequelize, Question, GuessStat, User, ResetCode }
+export { sequelize, Question, GuessStat, User, ResetCode, PlayedQuestion }

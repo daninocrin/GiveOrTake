@@ -3,7 +3,7 @@ import { getPlayer, loginUser, planDeletion, registerUser, verifyToken } from '.
 import { resetPassword, sendResetCode } from '../services/passwordResetService.js'
 import { HttpError } from '../utils/httpError.js'
 
-const COOKIE_NAME = 'token'
+export const COOKIE_NAME = 'token'
 const COOKIE_OPTIONS = {
     httpOnly: true, // JavaScript in the browser can't read it
     secure: true, // only sent over https (and localhost)
