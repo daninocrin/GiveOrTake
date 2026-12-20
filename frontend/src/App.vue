@@ -178,6 +178,7 @@ const changeVolume = (level: number) => {
       @change-volume="changeVolume"
     />
     <NavBar
+      :streak="0"
       @home="screen = 'home'"
       @account="screen = 'account'"
       @modes="toggleWindow('modes')"
