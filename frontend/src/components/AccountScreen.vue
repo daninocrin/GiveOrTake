@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { sendAuth } from '../auth'
 import type { Player } from '../types'
 import ForgotPassword from './ForgotPassword.vue'
+import PasswordField from './PasswordField.vue'
 import PrivacyText from './PrivacyText.vue'
 
 defineProps<{ player: Player | null }>() // null when nobody is logged in
@@ -17,7 +18,6 @@ const email = ref('')
 const username = ref('')
 const password = ref('')
 const repeatedPassword = ref('') // only to catch typos, the backend never gets this one
-const showPassword = ref(false) // dots or readable text
 const errorMessage = ref('') // shown when something goes wrong
 let isSending = false // true while the backend is busy
 
@@ -26,7 +26,6 @@ const switchForm = () => {
   errorMessage.value = ''
   password.value = ''
   repeatedPassword.value = ''
-  showPassword.value = false
 }
 
 const submitForm = async () => {
@@ -92,10 +91,7 @@ const deleteAccount = async () => {
     <p class="mt-4 text-sm">Your account will be deleted in 30 days. Changed your mind? Log in before then, and you keep it.</p>
 
     <form class="mt-4 space-y-4" @submit.prevent="deleteAccount">
-      <label class="block">
-        Password
-        <input v-model="password" class="field" type="password" autocomplete="current-password" required />
-      </label>
+      <PasswordField v-model="password" label="Password" autocomplete="current-password" />
 
       <p v-if="errorMessage" class="text-center text-accent-dark" role="alert">{{ errorMessage }}</p>
 
@@ -159,40 +155,18 @@ const deleteAccount = async () => {
         />
       </label>
 
-      <label class="block">
-        Password
-        <input
-          v-model="password"
-          class="field"
-          :type="showPassword ? 'text' : 'password'"
-          :autocomplete="isRegistering ? 'new-password' : 'current-password'"
-          required
-        />
-      </label>
-
-      <button
-        class="cursor-pointer text-xs underline underline-offset-4"
-        type="button"
-        @click="showPassword = !showPassword"
-      >
-        {{ showPassword ? 'Hide password' : 'Show password' }}
-      </button>
+      <PasswordField
+        v-model="password"
+        label="Password"
+        :autocomplete="isRegistering ? 'new-password' : 'current-password'"
+      />
 
       <template v-if="isRegistering">
         <p class="text-xs">
           At least 8 characters, with a small letter, a capital letter, a number and a special symbol.
         </p>
 
-        <label class="block">
-          Repeat password
-          <input
-            v-model="repeatedPassword"
-            class="field"
-            :type="showPassword ? 'text' : 'password'"
-            autocomplete="new-password"
-            required
-          />
-        </label>
+        <PasswordField v-model="repeatedPassword" label="Repeat password" autocomplete="new-password" />
       </template>
 
       <p v-if="errorMessage" class="text-center text-accent-dark" role="alert">{{ errorMessage }}</p>

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { sendAuth } from '../auth'
 import type { Player } from '../types'
+import PasswordField from './PasswordField.vue'
 
 const emit = defineEmits<{ loggedIn: [player: Player]; cancel: [] }>()
 
@@ -10,7 +11,6 @@ const email = ref('')
 const code = ref('')
 const password = ref('')
 const repeatedPassword = ref('') // only to catch typos
-const showPassword = ref(false) // dots or readable text
 const errorMessage = ref('')
 const isSending = ref(false) // true while the backend is busy
 
@@ -87,39 +87,13 @@ const changePassword = () =>
         />
       </label>
 
-      <label class="block">
-        New password
-        <input
-          v-model="password"
-          class="field"
-          :type="showPassword ? 'text' : 'password'"
-          autocomplete="new-password"
-          required
-        />
-      </label>
-
-      <button
-        class="cursor-pointer text-xs underline underline-offset-4"
-        type="button"
-        @click="showPassword = !showPassword"
-      >
-        {{ showPassword ? 'Hide password' : 'Show password' }}
-      </button>
+      <PasswordField v-model="password" label="New password" autocomplete="new-password" />
 
       <p class="text-xs">
         At least 8 characters, with a small letter, a capital letter, a number and a special symbol.
       </p>
 
-      <label class="block">
-        Repeat password
-        <input
-          v-model="repeatedPassword"
-          class="field"
-          :type="showPassword ? 'text' : 'password'"
-          autocomplete="new-password"
-          required
-        />
-      </label>
+      <PasswordField v-model="repeatedPassword" label="Repeat password" autocomplete="new-password" />
 
       <p v-if="errorMessage" class="text-center text-accent-dark" role="alert">{{ errorMessage }}</p>
 
