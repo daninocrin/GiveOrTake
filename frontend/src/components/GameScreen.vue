@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import GuessFeedback from './GuessFeedback.vue'
 import type { PlayedQuestion, Rating } from '../types'
 
@@ -25,6 +25,10 @@ const REACTIONS: Record<Rating, string> = {
   poor: 'Not this time! The fire fades a bit',
 }
 
+const TIMEOUT_REACTION = "Time's up! The fire fades a bit"
+const TIME_LIMIT = 20 // seconds the player gets for each question
+const WARNING_TIME = 10 // the bar changes color when this many seconds are left
+
 const props = defineProps<{ playedQuestions: PlayedQuestion[] }>() // what was already guessed today
 const emit = defineEmits<{
   guessed: [question: PlayedQuestion, streak?: number]
@@ -40,6 +44,9 @@ const guess = ref<number | null>(null) // what the player typed
 const result = ref<GuessResult | null>(null) // empty until the player guesses
 const errorMessage = ref('') // shown when something goes wrong
 let isSending = false // true while the backend checks a guess
+const timeLeft = ref(TIME_LIMIT) // seconds left for this question
+const timedOut = ref(false) // true if the time ran out before the player guessed
+let timerId: number | undefined
 
 const loadQuestions = async () => {
   errorMessage.value = ''
@@ -60,6 +67,65 @@ const loadQuestions = async () => {
 }
 
 onMounted(loadQuestions) // get the questions when this screen opens
+
+// the timer circle is drawn with square pixels: a dark ring, a thin line inside it that empties and a light middle
+const CIRCLE_SIZE = 15 // pixels wide and high
+const timerCells = computed(() => {
+  const fill = timeLeft.value <= WARNING_TIME ? 'var(--color-accent-dark)' : 'var(--color-accent)'
+  const middle = CIRCLE_SIZE / 2
+  const cells: { x: number; y: number; color: string }[] = []
+
+  for (let y = 0; y < CIRCLE_SIZE; y++) {
+    for (let x = 0; x < CIRCLE_SIZE; x++) {
+      const dx = x + 0.5 - middle
+      const dy = y + 0.5 - middle
+      const distance = Math.hypot(dx, dy)
+      if (distance > CIRCLE_SIZE / 2) continue // outside the circle
+
+      let color = 'white' // the middle, where the number is
+      if (distance >= middle - 1) {
+        color = 'var(--color-ink)' // the ring
+      } else if (distance >= middle - 2) {
+        const turn = (Math.atan2(dx, -dy) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) // 0 at the top, clockwise
+        color = turn < timeLeft.value / TIME_LIMIT ? fill : 'white'
+      }
+      cells.push({ x, y, color })
+    }
+  }
+  return cells
+})
+
+const stopTimer = () => {
+  clearInterval(timerId)
+  timerId = undefined
+}
+
+// count down from the moment a question shows up
+const startTimer = () => {
+  stopTimer()
+  timedOut.value = false
+  timeLeft.value = TIME_LIMIT
+  const endTime = Date.now() + TIME_LIMIT * 1000 // a clock time, so a slow tab can't make it last longer
+
+  timerId = window.setInterval(() => {
+    timeLeft.value = Math.max(0, (endTime - Date.now()) / 1000)
+    if (timeLeft.value === 0) timeIsUp()
+  }, 100)
+}
+
+// time ran out: the answer is nothing, whatever was typed. The backend counts 0 as a poor guess.
+const timeIsUp = () => {
+  stopTimer()
+  timedOut.value = true
+  guess.value = 0
+  submitGuess()
+}
+
+// a new question shows up (first load or next question)
+watch(currentQuestion, (question) => {
+  if (question) startTimer()
+})
+onUnmounted(stopTimer)
 
 // send the guess to the backend
 const submitGuess = async () => {
@@ -86,6 +152,7 @@ const submitGuess = async () => {
     if (!response.ok) throw new Error('Sending the guess failed')
 
     const { streak, ...guessResult }: GuessResult = await response.json()
+    stopTimer()
     result.value = guessResult
     emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult }, streak)
   } catch {
@@ -125,9 +192,24 @@ const nextQuestion = () => {
       {{ currentQuestion.unit }}
     </div>
     <p v-if="errorMessage" class="mt-4 text-accent-dark" role="alert">{{ errorMessage }}</p>
-    <p v-if="result" class="mt-4 mb-2 text-lg font-bold">{{ REACTIONS[result.rating] }}</p>
+    <p v-if="result" class="mt-4 mb-2 text-lg font-bold">
+      {{ timedOut ? TIMEOUT_REACTION : REACTIONS[result.rating] }}
+    </p>
     <GuessFeedback v-if="result" :answer="result.answer" :difference="result.difference" :unit="result.unit" />
-    <button v-else class="btn" @click="submitGuess">Guess</button>
+    <div v-else class="relative inline-block">
+      <button class="btn" @click="submitGuess">Guess</button>
+      <!-- the time left, as a pixel circle that empties -->
+      <div
+        class="absolute bottom-1 left-full ml-4 h-[45px] w-[45px]"
+        role="timer"
+        :aria-label="`${Math.ceil(timeLeft)} seconds left`"
+      >
+        <svg viewBox="0 0 15 15" shape-rendering="crispEdges" class="absolute inset-0 h-full w-full" aria-hidden="true">
+          <rect v-for="cell in timerCells" :key="cell.x + '-' + cell.y" :x="cell.x" :y="cell.y" width="1" height="1" :fill="cell.color" />
+        </svg>
+        <span class="absolute inset-0 flex items-center justify-center text-xs">{{ Math.ceil(timeLeft) }}</span>
+      </div>
+    </div>
     <button v-if="result" class="btn" @click="nextQuestion">
       {{ isLastQuestion ? 'See results' : 'Next question' }}
     </button>
