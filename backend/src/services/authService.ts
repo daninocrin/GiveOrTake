@@ -4,7 +4,7 @@ import { Op, ValidationError } from 'sequelize'
 import { ResetCode, User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { getBrokenRules } from '../utils/passwordRules.js'
-import { isGoodUsername, isReservedUsername } from '../utils/usernameRules.js'
+import { hasBadWord, isGoodUsername, isReservedUsername } from '../utils/usernameRules.js'
 
 const DAYS_UNTIL_DELETED = 30 // time to change your mind
 
@@ -21,7 +21,7 @@ export const registerUser = async (email: string, username: string, password: st
     throw new HttpError(400, 'Your username needs 3 to 16 letters, numbers or _')
   }
 
-  if (isReservedUsername(username)) {
+  if (isReservedUsername(username) || hasBadWord(username)) {
     throw new HttpError(400, "You can't use this username")
   }
 
