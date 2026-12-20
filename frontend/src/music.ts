@@ -1,6 +1,8 @@
 // Calm campfire music, played live by the browser (no audio file).
 // The flute picks its own notes, so it never sounds exactly the same twice.
 
+import type { Rating } from './types'
+
 type Instrument = 'harp' | 'flute' | 'strings' | 'fire'
 
 interface Chord {
@@ -236,4 +238,19 @@ export const setVolume = (percent: number) => {
 
   master.gain.cancelScheduledValues(audio.currentTime)
   master.gain.setTargetAtTime(volume, audio.currentTime, 0.05) // quickly, but without a click
+}
+
+/** The sound after a guess, always 3 harp notes, the same harp as the music: up for good, a small climb for okay, down for poor. */
+export const playReaction = (rating: Rating) => {
+  if (!audio || !isPlaying) return // the sound is off
+
+  const player = audio
+  const time = player.currentTime + 0.02
+  const notes = { good: [72, 76, 79], okay: [69, 71, 72], poor: [62, 57, 50] }[rating] // C E G, A B C, D A D
+
+  notes.forEach((note, i) => {
+    const start = time + i * 0.16
+    playNote(player, 'harp', note, start, 'triangle', 0.3, 0.005, 1.4)
+    playNote(player, 'harp', note + 12, start, 'sine', 0.06, 0.004, 0.6)
+  })
 }

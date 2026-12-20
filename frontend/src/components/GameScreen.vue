@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import GuessFeedback from './GuessFeedback.vue'
+import { playReaction } from '../music'
 import type { PlayedQuestion, Rating } from '../types'
 
 interface Question {
@@ -154,6 +155,7 @@ const submitGuess = async () => {
     const { streak, ...guessResult }: GuessResult = await response.json()
     stopTimer()
     result.value = guessResult
+    playReaction(guessResult.rating)
     emit('guessed', { id: question.id, text: question.text, guess: playerGuess, ...guessResult }, streak)
   } catch {
     errorMessage.value = "Couldn't send your guess. Try again in a moment."
