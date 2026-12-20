@@ -26,6 +26,14 @@ export const User = sequelize.define('User',
         },
         deleteAt: {
             type: DataTypes.DATE
+        },
+        streak: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0
+        },
+        lastFinished: {
+            type: DataTypes.DATEONLY
         }
     },
 

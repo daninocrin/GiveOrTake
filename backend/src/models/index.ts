@@ -14,6 +14,12 @@ export const initDatabase = async () => {
     defaultValue: 'medium',
   })
   await addColumn('users', 'deleteAt', { type: DataTypes.DATE })
+  await addColumn('users', 'streak', {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+  })
+  await addColumn('users', 'lastFinished', { type: DataTypes.DATEONLY })
 }
 
 /** sync() only makes new tables, so an older database gets its new columns here. */
