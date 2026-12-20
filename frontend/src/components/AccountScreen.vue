@@ -115,8 +115,8 @@ const deleteAccount = async () => {
     <p class="mt-8 text-sm">
       <button class="cursor-pointer underline underline-offset-4" @click="toggleDeleting">Delete account</button>
     </p>
-    <p class="mt-3 text-sm">
-      <button class="cursor-pointer underline underline-offset-4" @click="showPrivacy = true">Privacy</button>
+    <p class="mt-6 text-xs">
+      <button class="cursor-pointer text-ink/70 hover:underline" @click="showPrivacy = true">Privacy</button>
     </p>
   </main>
 
@@ -187,8 +187,8 @@ const deleteAccount = async () => {
         Forgot your password?
       </button>
     </p>
-    <p class="mt-3 text-center text-sm">
-      <button class="cursor-pointer underline underline-offset-4" @click="showPrivacy = true">Privacy</button>
+    <p class="mt-6 text-center text-xs">
+      <button class="cursor-pointer text-ink/70 hover:underline" @click="showPrivacy = true">Privacy</button>
     </p>
   </main>
 </template>
